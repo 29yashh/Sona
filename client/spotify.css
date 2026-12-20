@@ -1,0 +1,28 @@
+#spotify{width:min(640px,94vw);border-radius:var(--radius);padding:clamp(14px,3vw,24px);font:inherit;background:var(--surface);color:var(--fg)}
+#spotify[open]{display:flex;flex-direction:column;gap:12px;max-height:92dvh}
+#spotify header{margin:0}
+#spotify h2{margin-right:auto}
+#spotify p,#spotify [role=status],#spotify small{color:var(--sub);line-height:1.5}
+#spotify [role=status]:empty{display:none}
+#spotify [role=status],#spotify small{font-size:.875rem}
+#spotify button{min-height:40px}
+#spotify .pill{padding:0 14px}
+#spotify header .pill:last-child,.spButtons .pill,.spSearch .pill{width:44px;padding:0!important}
+#spotify input,#spotify select{font:inherit;background:var(--field);color:var(--fg);border-radius:var(--mini-radius);padding:9px;border:1px solid var(--line);min-width:0;flex:1}
+#spotify select{font-size:.875rem;max-width:175px}
+.spTools,.spRow,.spRow>button:first-child,.spSearch,.spButtons,.spCurrent{display:flex;align-items:center;gap:10px}
+.spTools{flex-wrap:wrap}
+.spTools select{margin-left:auto;min-width:125px!important}
+.spList{overflow:auto;overscroll-behavior:contain;min-height:90px;flex:1 1 auto}
+.spList h3{font-size:1rem;margin:8px 0}
+.spRow,.spNow{border-top:1px solid var(--line);padding:8px 0}
+.spRow button:first-child,.spRow span,.spCurrent span{flex:1;min-width:0;text-align:left;justify-content:flex-start}
+.spRow img,.spCurrent img{height:46px;width:46px;object-fit:contain;flex:none}
+.spRow b,.spRow small,.spCurrent b,.spCurrent small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#spotify a{color:var(--fg);font-size:.875rem;padding:10px 0}
+.spButtons{justify-content:center;gap:clamp(4px,2vw,18px)}
+.spCurrent{margin-bottom:10px}
+.spPrev svg{transform:rotate(180deg)}
+#spotify button:disabled{opacity:.6}
+#spotify :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:480px){#spotify .pill{padding:0 10px}.spTools,.spRow{gap:5px}.spRow button:first-child>svg:last-child{display:none}#spotify select{max-width:none}.spRow img{width:38px;height:38px}}

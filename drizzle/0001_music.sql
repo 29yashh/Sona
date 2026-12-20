@@ -1,0 +1,17 @@
+CREATE TABLE music (
+ id TEXT PRIMARY KEY NOT NULL,
+ kind TEXT NOT NULL,
+ name TEXT NOT NULL,
+ parent TEXT REFERENCES music(id) ON DELETE RESTRICT,
+ genre TEXT NOT NULL,
+ released TEXT NOT NULL,
+ audio TEXT NOT NULL,
+ mime TEXT NOT NULL,
+ bytes INTEGER NOT NULL,
+ duration REAL NOT NULL,
+ cover TEXT NOT NULL,
+ artworkBytes INTEGER NOT NULL,
+ published INTEGER NOT NULL,
+ featured INTEGER NOT NULL,
+ revision TEXT NOT NULL
+);
