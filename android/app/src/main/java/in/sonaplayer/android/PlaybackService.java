@@ -100,7 +100,7 @@ public final class PlaybackService extends Service {
             BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
             if(bounds.outWidth==288&&bounds.outHeight==288)image=BitmapFactory.decodeByteArray(bytes,0,bytes.length);
         }catch(IllegalArgumentException ignored){}
-        if(image==null)image=BitmapFactory.decodeResource(getResources(),R.drawable.sona);
+        if(image==null)image=BitmapFactory.decodeResource(getResources(),R.drawable.sona_badge);
         MediaMetadata.Builder meta=new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE,title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST,artist)
@@ -110,7 +110,7 @@ public final class PlaybackService extends Service {
         session.setMetadata(meta.build());
         Notification note=new Notification.Builder(this,CHANNEL)
             .setContentTitle(title).setContentText(artist).setLargeIcon(image)
-            .setSmallIcon(android.R.drawable.ic_media_play).setOnlyAlertOnce(true)
+            .setSmallIcon(R.drawable.sona_notification).setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_TRANSPORT)
             .setShowWhen(false).setOngoing(play).setContentIntent(session.getController().getSessionActivity())
             .addAction(button(android.R.drawable.ic_media_previous,"Previous","prev"))

@@ -6,8 +6,8 @@
   <package android:name="com.instagram.android"/>
   <package android:name="com.snapchat.android"/>
  </queries>
- <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="Sona Play"
-  android:icon="@drawable/sona" android:allowBackup="false" android:usesCleartextTraffic="false">
+ <application android:theme="@style/SonaBrandTheme" android:label="Sona Play"
+  android:icon="@mipmap/sona_launcher" android:roundIcon="@mipmap/sona_launcher" android:allowBackup="false" android:usesCleartextTraffic="false">
   <activity android:name="in.sonaplayer.android.MainActivity" android:launchMode="singleTask" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>

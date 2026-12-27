@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sona_launcher_background">#070010</color>
+    <style name="SonaBrandTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sona_launcher_background</item>
+    </style>
+</resources>
