@@ -1,5 +1,7 @@
 'use strict';
 const paths={
+downloads:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+share:'M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2',
 wave:'M2 10v4m5-9v14m5-17v20m5-15v10m5-8v6',
 home:'M3 10q0-1 .7-1.5l7-5.8q1.3-1 2.6 0l7 5.8q.7.5.7 1.5v9q0 2-2 2h-4v-6q0-1-1-1h-4q-1 0-1 1v6H5q-2 0-2-2Z',
 recent:'M3 11a9 9 0 1 1 2.4 7.2M3 5.5V11h5.5M12 7v5l3.5 2',

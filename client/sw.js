@@ -1,6 +1,6 @@
 'use strict';
-const cacheName='sona-shell-7';
-const shell=['./','index.html','manifest.webmanifest','style.css?v=3','app.js?v=7','spotify.js?v=5','spotify.css?v=5','appearance.css?v=4','appearance.js?v=5','font/manrope-400.woff','font/manrope-700.woff','font/lora-400.woff','font/lora-700.woff','files.js','icons.js','player.js?v=5','font/400.woff','font/700.woff','art/icon-192.png','art/icon-512.png',...['night','dawn','deep','night-sm','dawn-sm','deep-sm',1,2,3,4,5,6,7,8,9].map(k=>'art/'+k+'.webp')];
+const cacheName='sona-shell-38';
+const shell=['device.js?v=36','plus.js?v=38','requests.js?v=33','insets.js?v=37','insets.css?v=37','./','index.html','manifest.webmanifest','style.css?v=38','tones.js','tones.css','credits.js?v=34','app.js?v=38','shared-lyrics.css?v=10','shared-lyrics.js?v=21','videos.css?v=9','spotify.js?v=33','spotify.css?v=5','appearance.css?v=17','appearance.js?v=36','font/manrope-400.woff','font/manrope-700.woff','font/lora-400.woff','font/lora-700.woff','files.js?v=34','lyrics.js?v=38','icons.js?v=38','cards.js?v=24','cards.css?v=17','player.js?v=35','font/400.woff','font/700.woff','art/icon-192.png','art/icon-512.png',...['night','dawn','deep','night-sm','dawn-sm','deep-sm'].map(k=>'art/'+k+'.webp')];
 const urls=new Set(shell.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
@@ -23,19 +23,15 @@ self.addEventListener('fetch',event=>{
  return cached||fetch(req)
  })());return;
  }
- if(!/\/music\/[1-9]\.mp3$/.test(url.pathname))return;
+ if(url.pathname.startsWith('/api/music/audio/')||url.pathname.startsWith('/api/music/cover/')){
  event.respondWith((async()=>{
- const cache=await caches.open(cacheName);
- let full=await cache.match(req.url);
- if(!full){
- full=await fetch(req.url);
- if(full.status!==200||full.redirected)return full;
- try{await cache.put(req.url,full.clone())}catch{}
+  const cache=await caches.open('sona-media-v1'),full=await cache.match(req.url);
+  if(!full)return fetch(req);
+  const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range')||'');
+  if(!match)return full;
+  const blob=await full.blob(),start=Number(match[1]),end=Math.min(blob.size-1,match[2]?Number(match[2]):blob.size-1);
+  if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+blob.size}});
+  return new Response(blob.slice(start,end+1),{status:206,headers:{'Content-Type':full.headers.get('Content-Type')||'audio/mpeg','Content-Length':String(end-start+1),'Content-Range':'bytes '+start+'-'+end+'/'+blob.size,'Accept-Ranges':'bytes'}})
+ })());return
  }
- const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range')||'');
- if(!match)return full;
- const blob=await full.blob(),start=Number(match[1]),end=Math.min(blob.size-1,match[2]?Number(match[2]):blob.size-1);
- if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+blob.size}});
- return new Response(blob.slice(start,end+1),{status:206,headers:{'Content-Type':'audio/mpeg','Content-Length':String(end-start+1),'Content-Range':'bytes '+start+'-'+end+'/'+blob.size,'Accept-Ranges':'bytes'}})
- })())
 });

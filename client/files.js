@@ -38,7 +38,7 @@ function id3(d,m){
  if(i+n>end||!n)break;
  const b=d.subarray(i,i+n);i+=n;
  const enc=['windows-1252',b[1]===254?'utf-16be':'utf-16le','utf-16be','utf-8'][b[0]];
- const key=({TIT2:'name',TT2:'name',TPE1:'artist',TP1:'artist',TALB:'album',TAL:'album',TCON:'genre'})[tag];
+ const key=({TSRC:'isrc',TPOS:'disc',TLAN:'language',TCOM:'composer',TEXT:'lyricist',TDRC:'date',TYER:'year',TRCK:'track',TRK:'track',TPE2:'albumArtist',TIT2:'name',TT2:'name',TPE1:'artist',TP1:'artist',TALB:'album',TAL:'album',TCON:'genre'})[tag];
  if(key){m[key]=dec(b.subarray(1,2000),enc);continue}
  const past=s=>{if(b[0]===1||b[0]===2){while(s+1<b.length&&(b[s]||b[s+1]))s+=2;return s+2}return b.indexOf(0,s)+1||b.length};
  if((tag==='APIC'||tag==='PIC')&&!m.cover)m.cover=pic(b.subarray(past(tag==='PIC'?5:b.indexOf(0,1)+2)));
@@ -50,7 +50,8 @@ function mp4(d,m,start=0,end=d.length,depth=0){
  for(let i=start,c=0;i+8<=end&&c<1000;c++){
  const n=u(d,i),kind=dec(d.subarray(i+4,i+8),'windows-1252');if(n<8||i+n>end)break;
  if(['moov','udta','meta','ilst'].includes(kind))mp4(d,m,i+8+(kind==='meta'?4:0),i+n,depth+1);
- const key=({'©nam':'name','©ART':'artist','©alb':'album','©gen':'genre','©lyr':'lyrics','covr':'cover'})[kind];
+ if(kind==='trkn'&&n>=28)m.track=d[i+26]*256+d[i+27];
+ const key=({'©day':'date','©wrt':'composer','aART':'albumArtist','©nam':'name','©ART':'artist','©alb':'album','©gen':'genre','©lyr':'lyrics','covr':'cover'})[kind];
  if(key&&n>24){const b=d.subarray(i+24,i+n);m[key]=key==='cover'?pic(b):dec(b.subarray(0,key==='lyrics'?120000:1024))}
  i+=n;
  }
@@ -64,17 +65,32 @@ function flac(d,m){
  for(let x=0;x<Math.min(600,num)&&j+4<=b.length;x++){
  const len=u(b,j,true);j+=4;
  const v=dec(b.subarray(j,j+len));j+=len;
- const k=v.indexOf('='),key=({TITLE:'name',ARTIST:'artist',ALBUM:'album',GENRE:'genre',LYRICS:'lyrics'})[v.slice(0,k).toUpperCase()];
+ const k=v.indexOf('='),key=({ISRC:'isrc',BARCODE:'barcode',DATE:'date',LANGUAGE:'language',DISCNUMBER:'disc',COMPOSER:'composer',LYRICIST:'lyricist',TRACKNUMBER:'track',ALBUMARTIST:'albumArtist',TITLE:'name',ARTIST:'artist',ALBUM:'album',GENRE:'genre',LYRICS:'lyrics'})[v.slice(0,k).toUpperCase()];
  if(key)m[key]=v.slice(k+1,k+(key==='lyrics'?120000:1024));
  }}
  if(t&128)break;i+=n+4;
  }
 }
-async function parse(f){
+async function parse(f,raw=false){
  const m={};
  try{
  const h=await read(f,0,32),type=dec(h.subarray(0,4));
  if(type.startsWith('ID3'))id3(await read(f,0,10+syn(h,6)),m);
+ else if(type==='RIFF'&&dec(h.slice(8,12))==='WAVE'){
+  for(let i=12,c=0;i+8<=f.size&&c<500;c++){
+   const header=await read(f,i,8),n=u(header,4,true),tag=dec(header.slice(0,4));
+   if(tag.toLowerCase()==='id3')id3(await read(f,i+8,n),m);
+   if(tag==='LIST'){
+    const d=await read(f,i+8,n);
+    if(dec(d.slice(0,4))==='INFO')for(let j=4;j+8<=d.length;){
+     const len=u(d,j+4,true),key=({INAM:'name',IART:'artist',IPRD:'album',ITRK:'track'})[dec(d.slice(j,j+4))];
+     if(key)m[key]=dec(d.slice(j+8,j+8+Math.min(len,1024)));
+     j+=8+len+(len%2)
+    }
+   }
+   i+=8+n+(n%2)
+  }
+ }
  else if(type==='fLaC')flac(await read(f,0,14000000),m);
  else if(dec(h.subarray(4,8))==='ftyp'){
  for(let i=0,c=0;i+8<f.size&&c<100;c++){
@@ -82,6 +98,8 @@ async function parse(f){
  if(dec(b.subarray(4,8))==='moov'){mp4(await read(f,i+8,n-8),m);break}i+=n;
  }}
  }catch{}
+ if(m.artist&&globalThis.SonaIntelligence?.suspicious(m.artist)){m.reviewCredit=m.artist;delete m.artist}
+ if(raw)return m;
  const parts=f.name.replace(/\.[^/.]+$/,'').replace(/_/g,' ').split(/\s+[-–—]\s+/);
  if(parts.length>1){const first=parts.shift();m.artist||=first}
  m.name||=parts.join(' - ')||'Untitled';m.artist||='Unknown artist';m.album||='Unknown album';

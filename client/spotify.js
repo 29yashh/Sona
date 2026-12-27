@@ -3,7 +3,7 @@
  const client_id='84f119fa66514247a818b03c4a167005';
  const origin='https://sona-room-lllqjjx.violetcoil129.chatgpt.site';
  const redirect_uri=origin+'/api/spotify/callback';
- const scope='playlist-read-private playlist-read-collaborative streaming user-read-playback-state user-modify-playback-state';
+ const scope='user-library-read playlist-read-private playlist-read-collaborative streaming user-read-playback-state user-modify-playback-state';
  const dialog=$('#spotify'), key='sona.spotify', pending=key+'.login';
  const read=k=>{try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}};
  const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -98,6 +98,45 @@
    if(id!==seq)return;
    rows=items.filter(valid);
    box.innerHTML='<h3>'+esc(title)+'</h3>'+rows.map(row).join('');
+   if(kind==='playlists'||kind==='playlist'||kind==='album'){
+    const tools=document.createElement('div');
+    const action=(name,fn)=>{const b=document.createElement('button');b.type='button';b.className='pill';b.textContent=name;b.onclick=()=>fn().catch(report);tools.append(b)};
+    const run=async sources=>{
+     if(!confirm('Import into your signed-in Sona account? Missing tracks will automatically be requested from the admin. Keep this window open.'))return;
+     await songDesk.api();
+     const job=++seq;let total=0,matched=0,saved=0,skipped=0;
+     tools.replaceChildren();action('Stop import',async()=>{seq++;status('Stopped. Reopen and import again to resume.')});
+     for(const src of sources){
+      if(job!==seq)return;
+      const kind=src.type,base=kind==='liked'?'me/tracks':kind==='playlist'?'playlists/'+src.id+'/items':'albums/'+src.id+'/tracks';
+      let next=base+'?limit=50',start=0;
+      while(next&&job===seq){
+       const page=await api(next);if(job!==seq)return;
+       const items=page.items.map(e=>e?.item||e?.track||e).filter(t=>t?.type==='track'&&t.name&&t.artists?.length&&!t.is_local).map(t=>({title:t.name,artist:t.artists.map(a=>a.name).join('/'),album:t.album?.name||(kind==='album'?src.name:''),url:t.external_urls?.spotify||'',duration:Math.round(t.duration_ms/1000),isrc:t.external_ids?.isrc||''}));
+       skipped+=page.items.length-items.length;
+       if(items.length){
+        const v=await songDesk.api({src:kind+':'+src.id,label:src.name,start,items});
+        total+=items.length;matched+=v.matched;saved+=v.saved;start+=items.length;
+        status(src.name+' · '+start+' of '+page.total)
+       }
+       next=page.next
+      }
+     }
+     await songDesk.refresh();if(job!==seq)return;
+     tools.replaceChildren();action('Open Sona playlists',async()=>{dialog.close();go('playlists')});
+     status(total+' processed · '+matched+' matched · '+(total-matched)+' unmatched / sent for review · '+(total-saved)+' already saved · '+skipped+' skipped')
+    };
+    if(kind==='playlists'){
+     const selected=[];
+     for(const x of rows){const label=document.createElement('label'),c=document.createElement('input');c.type='checkbox';label.append(c,document.createTextNode(' '+x.name+' · '+(x.items?.total??x.tracks?.total??'–')));label.style.display='block';tools.append(label);selected.push([x,c])}
+     action('Import selected',async()=>{const picks=selected.filter(p=>p[1].checked).map(p=>p[0]);if(picks.length)await run(picks);else status('Select playlists first.')});
+     action('Import all playlists',()=>run([...rows]));
+     action('Liked songs',()=>run([{type:'liked',id:'songs',name:'Liked songs'}]));
+     action('Saved albums',async()=>{let next='me/albums?limit=50',albums=[];while(next){const page=await api(next);albums.push(...page.items.map(e=>e.album).filter(Boolean));next=page.next}if(albums.length)await run(albums);else status('No saved albums.')});
+     action('Playlist URL',async()=>{const link=prompt('Paste Spotify playlist URL');if(!link)return;const m=link.match(/^https:\/\/open\.spotify\.com\/playlist\/([a-zA-Z0-9]+)/);if(!m)throw Error('Invalid playlist URL');await run([await api('playlists/'+m[1])])})
+    }else action('Import to Sona',()=>run([x]));
+    box.prepend(tools)
+   }
    status(rows.length?'':'No available items here.');
   }catch(e){if(id===seq)report(e)}
  }
@@ -196,7 +235,7 @@
   return command(a,x);
  }
  dialog.onclick=e=>{const b=e.target.closest('[data-sp]');if(b)handle(b).catch(report)};
- dialog.onclose=()=>clearInterval(timer);
+ dialog.onclose=()=>{seq++;clearInterval(timer)};
  function open(){if(!dialog.open)dialog.showModal();if(!dialog.children.length)layout();else watch();if(location.hash==='#spotify')history.replaceState(null,'','/')}
  window.sonaSpotify={open,pause(){if(active&&playing)sdk?.pause().catch(()=>{})}};
  async function callback(){

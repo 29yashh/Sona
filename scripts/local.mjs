@@ -4,6 +4,18 @@ export function local(){
  const db=new DatabaseSync(':memory:');
  db.exec(readFileSync('drizzle/0000_appearance.sql','utf8'));
  db.exec(readFileSync('drizzle/0001_music.sql','utf8'));
+ db.exec(readFileSync('drizzle/0002_admin_accounts.sql','utf8'));
+ db.exec(readFileSync('drizzle/0003_music_video.sql','utf8'));
+ db.exec(readFileSync('drizzle/0004_shared_lyrics.sql','utf8'));
+ db.exec(readFileSync('drizzle/0005_profiles.sql','utf8'));
+ db.exec(readFileSync('drizzle/0006_audio_digest.sql','utf8'));
+ db.exec(readFileSync('drizzle/0007_track_order.sql','utf8'));
+ db.exec(readFileSync('drizzle/0008_studio.sql','utf8'));
+ db.exec(readFileSync('drizzle/0009_playlists.sql','utf8'));
+ db.exec(readFileSync('drizzle/0010_requests.sql','utf8'));
+ db.exec(readFileSync('drizzle/0011_intelligence.sql','utf8'));
+ db.exec(readFileSync('drizzle/0012_plus.sql','utf8'));
+ db.exec(readFileSync('drizzle/0013_devices.sql','utf8'));
  const objects=new Map();
  return {
   DB:{prepare(sql){

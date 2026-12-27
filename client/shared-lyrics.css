@@ -1,0 +1,11 @@
+dialog.sharedEditor{width:min(540px,94vw);max-height:92dvh;overflow:auto;background:var(--surface,#19191d);color:var(--fg,#fff);border:1px solid var(--line,#444);border-radius:18px;padding:18px}
+.sharedEditor form{display:grid;gap:12px;padding:0;border:none;background:none}
+.sharedEditor header{display:flex;justify-content:space-between;align-items:center;margin:0}
+.sharedEditor h2,.sharedEditor p,.sharedEditor label{margin:0}
+.sharedEditor button[hidden]{display:none}
+.sharedEditor textarea,.sharedEditor input{box-sizing:border-box;width:100%;max-width:100%;display:block;margin:6px 0 0;padding:10px;border-radius:10px;border:1px solid var(--line,#444);color:inherit;background:var(--field,#252529);font:inherit;font-size:16px}
+.sharedEditor textarea{height:clamp(120px,30dvh,320px);white-space:pre-wrap}
+.sharedEditor button{min-height:40px;padding:6px 12px;border-radius:18px;background:var(--field,#333);color:inherit}
+.sharedEditor button[type=submit]{background:var(--button,#ff5876);color:var(--button-ink,#13080b);font-weight:bold}
+.sharedEditor [role=status]:empty{display:none}
+.sharedEditor::backdrop{background:#000a}

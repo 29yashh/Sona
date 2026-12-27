@@ -10,9 +10,91 @@ section,form{padding:clamp(14px,3vw,26px);background:#1a1a1e;border:1px solid #3
 label{display:block;margin:14px 0;font-size:.95rem}input,select{display:block;width:100%;margin-top:6px;font-size:1rem}input[type=checkbox]{display:inline;width:auto;accent-color:#ff5876}
 article{border-top:1px solid #38383d;margin-top:16px;padding-top:16px;overflow-wrap:anywhere}audio{width:100%;height:40px;margin:10px 0}.actions{margin-top:10px}.danger{color:#ff9dae}#msg{min-height:2em;margin:8px 0;color:#ffbac6;position:sticky;top:0;background:#101013;z-index:1}em{color:#8eeec5;font-style:normal}
 @media(max-width:780px){main{grid-template-columns:1fr}}
-</style><script defer src="/manage.js?v=6"></script></head><body>
-<header><b>Sona</b><a href="/">Back to player</a></header>
-<h1>Music library</h1><p id="stats">Checking owner access…</p>
-<nav aria-label="Manage library"></nav><div id="msg" role="status"></div>
-<main hidden style="display:none"><form></form><section><h2 id="heading"></h2><input type="search" placeholder="Filter library" aria-label="Filter library" id="filter"><div id="items"></div></section></main>
+details{margin:10px 0;background:#242429;border-radius:14px;padding:12px}summary{cursor:pointer;font-weight:bold}video{display:block;width:100%;max-height:300px;background:black;margin:10px 0}#batch{grid-column:1/-1;margin:0;min-width:0;background:#1a1a1e;padding:18px;border:1px solid #41343c}
+#batch summary{color:#ff9dae;font-size:1.1rem}
+#batch fieldset{padding:0;border:0;margin:0;min-width:0}
+#batch .group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
+#batch label{min-width:0;margin:6px 0}
+#batch article{padding:14px;border:1px solid #37373e;border-radius:14px;background:#141417}
+#batch progress{width:100%;accent-color:#ff5876}
+#batch .bad{color:#ff9dae}#batch .done{color:#8eeec5}
+#organise{grid-column:1/-1}#organise .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px}
+#organise label{min-width:0;margin:6px 0}#organise img{width:52px;height:52px;object-fit:cover;border-radius:10px}
+#organise .flag{color:#ffc994}#organise .ok{color:#8eeec5}
+#organise progress{width:100%;accent-color:#ff5876}
+</style><link rel="stylesheet" href="/shared-lyrics.css?v=10"><script defer src="/shared-lyrics.js?v=21"></script><script defer src="/lyrics.js?v=21"></script><script defer src="/files.js?v=34"></script><script defer src="/credits.js?v=34"></script><script defer src="/manage.js?v=30"></script><script defer src="/identify.js?v=27"></script><script defer src="/organise.js?v=34"></script><link rel="stylesheet" href="/insets.css?v=37"><script src="/insets.js?v=37"></script><link rel="stylesheet" href="/studio.css?v=29"><script defer src="/studio.js?v=34"></script><link rel="stylesheet" href="/console.css?v=30"><script defer src="/console.js?v=33"></script><script defer src="/requests.js?v=33"></script><script defer src="/intelligence.js?v=35"></script></head><body class="adminSafe">
+
+<header><b>Sona Studio</b><button data-view="more" id="mobileUser" aria-label="Account">S</button></header>
+<div id="titlebar"><h1 id="studioTitle">Home</h1><div id="workbar" hidden><button data-view="guide" class="primary">＋ Upload music</button><button data-view="batch">Bulk upload</button></div></div>
+<div id="msg" role="status">Loading your library…</div><div id="desk" hidden>
+<nav id="pages"><button data-view="summary"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-8 9 8v10H3zM10 21v-7h4v7"/></svg><span>Home</span></button><button data-view="library"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M8 17V6l12-3v12M8 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg><span>Music</span></button><button data-view="guide"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 16V3m-6 6 6-6 6 6M4 15v6h16v-6"/></svg><span>Uploads</span></button><button data-view="charts"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7"/></svg><span>Listening</span></button><button data-view="curate"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4h20v13H2zM12 17v4m-5 0h10"/></svg><span>Website</span></button><button data-view="more"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="4"/></svg><span>More</span></button><button data-view="more" id="account"><i>S</i><span>Studio<small>Account</small></span>⌄</button></nav>
+<div id="summary" class="sheet">
+<section id="welcome"><h2 id="hello"></h2><p>Your library at a glance</p><div id="metrics"></div></section>
+<button id="mobileUpload" data-view="guide" class="primary">＋ Upload music</button>
+<section id="latest"><div class="line"><h2>Recently added</h2><button data-kind="song">View all ↗</button></div><div id="recent"></div></section>
+<section id="attention"><h2>Needs attention</h2><div id="health"></div></section>
+<section id="shortcuts"><h2>Quick actions</h2><button id="editHome" data-view="curate" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4h20v13H2zM12 17v4m-5 0h10"/></svg>Edit homepage</button><button data-view="organise"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M8 17V6l12-3v12M8 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg>Organise library</button></section></div>
+<div id="more" class="sheet" hidden>
+<div class="split"><section><h2>Library tools</h2><div id="finder"><input id="globalFind" type="search" aria-label="Search library" placeholder="Search songs, artists or albums" autocomplete="off"><div id="hits" hidden></div></div>
+<div id="tools"><button data-view="batch">Bulk upload</button><button data-view="organise">Assistant & lyrics</button><button data-health="draft">Drafts</button><button data-health="schedule">Scheduled</button><button data-health="live">Published</button><button data-view="bin">Recycle bin</button></div>
+<p id="stats"></p><div id="userCount"></div></section><section><h2>Media storage</h2><div id="storage"></div><button id="backup">Export library backup</button><small id="exportNote">Use a desktop browser for large libraries. Includes audio, artwork, lyrics and videos.</small></section></div>
+<section><h2>Studio & account</h2><div class="actions"><button data-view="charts">Listening</button><button data-view="curate">Website</button><button data-view="control">Access & history</button><a href="/admin/access">Admin access</a><a href="/admin/login">Switch account</a><a href="/">Back to player</a><a href="/admin/login" id="homeLogin" hidden>Sign in as owner to edit homepage</a></div></section></div>
+<div class="sheet" id="guide" hidden></div>
+<section id="charts" class="sheet" hidden><div class="line"><h2>Listening · last 30 days</h2><button id="reloadStats">Refresh</button></div><p>Estimates by browser or device. Today uses India time. Live counts activity within 65 seconds. A skip is Next within 30 seconds.</p><div id="counts"></div><div id="rankings" class="split"></div></section>
+<section id="curate" class="sheet" hidden><h2>Homepage editor</h2><div id="heroEditor">
+<div id="heroPreview"><small></small><strong></strong><span></span><div></div></div>
+<label>Banner title<input id="heroName" maxlength="48" placeholder="My Library"></label>
+<label>Top label<input id="heroLabel" maxlength="36" placeholder="Your collection"></label>
+<label>Background<select id="heroBg"><option value="night">City lights</option><option value="dawn">Dawn</option><option value="deep">Deep</option><option value="custom">Uploaded photo</option></select></label>
+<label>Upload banner photo<input type="file" id="heroUpload" accept="image/jpeg,image/webp,image/png"></label>
+<fieldset><legend>Show on homepage</legend><div id="homeOptions"></div></fieldset>
+<button id="resetHero">Reset banner and visibility</button></div>
+<h2>Custom sections</h2><p>Pin music above the standard sections. Drag rows or use the arrows to reorder. Only published music appears.</p>
+<label>Announcement<input id="notice" maxlength="300" placeholder="What's new on Sona?"></label>
+<label><input type="checkbox" id="maintenance"> Maintenance mode · temporarily disable the shared library for listeners</label>
+<div id="sections"></div><div class="actions"><button id="addSection">+ Add section</button></div><div class="saveBar"><button id="cancelHome">Cancel</button><button class="primary" id="saveHome" disabled>Save homepage</button><span id="homeStatus" role="status"></span></div></section>
+<section id="bin" class="sheet" hidden><h2>Recycle bin</h2><p>Restoring a group brings back its contents. Items stay here until restored and still use storage.</p><div id="deleted"></div></section>
+<section id="control" class="sheet" hidden><a href="/admin/access">Manage admin accounts and roles</a><div id="members"></div><h2>Recent admin activity</h2><div id="historyLog"></div></section>
+</div>
+<nav aria-label="Manage library"></nav>
+<main hidden style="display:none">
+<section id="organise"><h2>Auto-organise music library</h2>
+<p>Review titles, artists, albums, covers and track numbers before saving. Scanning existing songs reads their audio files and can use mobile data.</p>
+<label><input type="checkbox" id="onlineArt"> Look up missing covers online using title and artist (Apple Music search)</label>
+<div class="actions"><button id="scanLibrary" class="primary">Scan existing library</button><button id="undoOrg">Undo last organisation</button><button hidden id="stopOrg">Stop scan</button></div>
+<p id="orgMsg" role="status"></p><progress hidden id="orgProgress"></progress>
+<datalist id="artistNames"></datalist><datalist id="albumNames"></datalist>
+<div hidden id="reviewOrg"><h2>Review suggestions</h2><p>Leave album blank for a single. New artists and albums are created on approval. Check uncertain matches individually.</p>
+<div id="orgList"></div><div class="actions"><button id="approveOrg" class="primary">Approve selected</button><button id="approvePublish">Approve &amp; publish uploads</button><button id="approveSafe">Approve all confident changes</button><button id="discardOrg">Discard suggestions</button></div></div></section><section id="lyricsTools" style="grid-column:1/-1"><h2>Online lyrics</h2><p>Look up missing lyrics for albums, singles and drafts. Existing shared lyrics are preserved. Keep this page open while searching.</p><button id="fetchAll">Fetch missing lyrics for all songs</button> <button id="cancelFetch" hidden>Stop after this song</button><div role="status" id="lookupStatus"></div><div id="lookupResults"></div></section><details id="batch"><summary>Bulk upload · Albums &amp; singles</summary>
+<p>Choose an artist, then select an album or create one here. Changes apply to pending songs except tracks you customised individually.</p>
+<fieldset id="queueFields"><legend>MP3, M4A, FLAC or WAV · 32 MB per song</legend>
+<div class="group"><label>Artist<select id="artist"></select></label><label>Album or single<select id="release"></select></label>
+<button id="apply">Apply to all pending songs</button></div>
+<button id="newAlbum" aria-expanded="false" aria-controls="albumFields">+ Create album</button>
+<div id="albumFields" hidden>
+<div class="group"><label>Album title<input id="albumName" maxlength="140" placeholder="Album name"></label>
+<label>Cover art (optional)<input id="albumCover" type="file" accept="image/jpeg,image/webp,image/png"></label>
+<label>Release date (optional)<input type="date" id="albumDate"></label></div>
+<button class="primary" id="createAlbum">Create &amp; select album</button></div>
+<small id="destination" role="status"></small>
+<fieldset><legend>One artist · multiple releases</legend>
+<label><input type="checkbox" id="autoReleases"> Detect albums &amp; singles when I add files</label>
+<small>Select the artist above and keep “Single” selected above. Reads file tags first, then searches Apple Music and LRCLIB by title and artist when needed. Audio stays on this device during detection. Custom assignments are skipped.</small>
+<button id="detectReleases">Detect releases for pending songs</button></fieldset>
+<label>Import folder · Artist / Album / Tracks<input type="file" multiple webkitdirectory id="folder"></label><label>Add audio files<input type="file" multiple accept=".mp3,.m4a,.flac,.wav" id="tracks"></label>
+<button id="scanBatch">Auto-organise selected files</button><button class="primary" id="identifyBatch">Find missing artists online</button><small>Search Apple Music and LRCLIB by song title. Duration is compared on this device. No audio is sent. Review and approve suggestions before uploading.</small><details><summary>Smart Library Assistant</summary>
+<p>Read file tags and folder names, match missing artists online by title, suggest artwork and genre, and skip duplicates. Review results before publishing.</p>
+<label><input type="checkbox" id="autoLyrics"> Search LRCLIB after upload and save matching lyrics for listeners</label>
+<label><input type="checkbox" id="recognise"> Use AudD for unidentified songs · sends 10 seconds of audio per lookup. Provider charges may apply.</label>
+<label>Optional AudD token · kept in this tab<input type="password" autocomplete="off" id="audd"></label>
+<button id="smart" class="primary">Scan &amp; review uploads</button></details><div id="rows"></div>
+<div class="actions"><button class="primary" id="drafts">Save drafts / resume</button><button id="retryArtists">Find missing artists online</button><button id="publishAll">Upload &amp; publish / resume</button><button id="clearBatch">Clear list</button></div>
+</fieldset>
+<p id="batchStatus" role="status"></p><progress hidden id="progress"></progress>
+<button hidden id="stopBatch">Pause after current song</button></details><form></form><section id="catalogue"><div class="line"><h2 id="heading"></h2><button id="newItem">New</button></div><div id="filters"><input type="search" placeholder="Filter library" aria-label="Filter library" id="filter"><select id="order" aria-label="Sort library"><option value="new">Newest first</option><option value="az">Name · A–Z</option><option value="za">Name · Z–A</option><option value="old">Oldest first</option></select><button id="clearFilter">Reset filters</button><select id="missing" aria-label="Filter missing details"><option value="">All items</option><option value="art">Missing cover</option><option value="lyrics">Missing lyrics</option><option value="genre">Missing genre</option><option value="single">Singles / no album</option><option value="artist">Unknown artist</option><option value="live">Published</option><option value="draft">Drafts</option><option value="schedule">Scheduled</option></select>
+<select id="artistFilter" aria-label="Filter by artist"></select></div><details id="bulk"><summary>Bulk edit &amp; manage</summary><button id="selectShown">Select all matching songs</button> <button id="clearShown">Clear</button>
+<label>Move to artist (single) or album<select id="moveTo"></select></label><label>Genre<input id="editGenre" maxlength="60"></label><label>Cover<input id="editCover" type="file" accept="image/*"></label>
+<label>Release time · local<input id="releaseAt" type="datetime-local"></label>
+<div class="actions"><button data-bulk="edit">Apply edits</button><button data-bulk="publish">Publish</button><button data-bulk="hide">Unpublish</button><button data-bulk="schedule">Schedule</button><button data-bulk="feature">Feature</button><button data-bulk="unfeature">Unfeature</button><button data-bulk="delete">Recycle</button></div></details>
+<div id="directory"></div><div id="columns"><input type="checkbox" aria-label="Select songs on this page" id="checkPage"><span>Song</span><span>Artist</span><span>Album</span><span>Status</span></div><div id="items"></div><div id="pager" class="line"></div></section></main>
 </body></html>

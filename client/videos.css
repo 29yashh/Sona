@@ -1,0 +1,17 @@
+.filmstrip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 10px}
+.filmstrip button{display:block;flex:0 0 clamp(220px,27vw,340px);scroll-snap-align:start;text-align:left;min-width:0;white-space:normal}
+.filmstrip .still{display:grid;position:relative;border-radius:var(--radius,12px);overflow:hidden;aspect-ratio:16/9;background:var(--field);margin-bottom:9px}
+.still video{height:100%;width:100%;object-fit:cover;pointer-events:none;position:absolute}
+.still i{position:absolute;bottom:10px;right:10px;display:grid;place-items:center;width:38px;height:38px;background:#09090ad9;color:white;border-radius:50%}
+.filmstrip button:hover i,.filmstrip button:focus-visible i{background:var(--button);color:var(--button-ink)}
+.filmstrip b,.filmstrip small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filmstrip small,#cinema small{color:var(--sub);font-size:.9rem;margin-top:4px}
+#cinema{width:min(1050px,96vw);max-width:96vw;max-height:95dvh;padding:clamp(12px,2vw,24px);color:var(--fg);background:var(--surface);overscroll-behavior:contain}
+#cinema header{display:flex;flex-wrap:wrap;gap:10px}
+#cinema header div{flex:1;min-width:120px;overflow-wrap:anywhere}
+#cinema h2{font-size:1.12rem}
+#cinema #screen{display:block;width:100%;max-height:62dvh;aspect-ratio:16/9;background:#000;border-radius:var(--radius,12px)}
+#cinema::backdrop{background:#080808eb}
+#cinema [role=status]:not(:empty){padding:10px}
+#cinema .pill,.fullhead .pill{padding:0 12px}
+@media(max-width:580px){.filmstrip button{flex-basis:72vw}#cinema header div{flex-basis:100%}}

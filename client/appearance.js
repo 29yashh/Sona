@@ -104,7 +104,7 @@ const group=(name,title,options)=>`<fieldset><legend>${title}</legend><div class
 const slider=(key,caption,min,max,step=1,unit='px')=>`<label class="tSlider"><span>${caption}</span><output>${draft[key]}${unit}</output><input type="range" data-k="${key}" data-unit="${unit}" aria-label="${caption}" min="${min}" max="${max}" step="${step}" value="${draft[key]}" style="--pct:${(draft[key]-min)*100/(max-min)}%"></label>`;
 function dots(c){return `<span class="swatch" aria-hidden="true">${[c.bg,c.fg,c.button,c.accent].map(x=>`<i style="background:${x}"></i>`).join('')}</span>`}
 function smallPreview(){
- return `<div class="mini" aria-hidden="true"><div class="previewSide">${icon('wave',16)}<i></i><i></i><i></i></div><div class="previewMain"><div><b>Home</b><span>+ Import</span></div><div class="sampleCards">${[1,2,3].map((v,i)=>`<div><img alt="" src="art/${v}.webp"><b>${['Afterglow','Tidal','Daybreak'][i]}</b></div>`).join('')}</div></div><div class="previewBar">${icon('prev',11)}${icon('play',13)}${icon('next',11)}<i></i></div></div>`
+ return `<div class="mini" aria-hidden="true"><div class="previewSide">${icon('wave',16)}<i></i><i></i><i></i></div><div class="previewMain"><div><b>Home</b><span>+ Import</span></div><div class="sampleCards">${['night-sm','dawn-sm','deep-sm'].map((v,i)=>`<div><img alt="" src="art/${v}.webp"><b>${['Songs','Albums','Artists'][i]}</b></div>`).join('')}</div></div><div class="previewBar">${icon('prev',11)}${icon('play',13)}${icon('next',11)}<i></i></div></div>`
 }
 function draw(keep=false){
  const prev=keep?q('.editScroll')?.scrollTop||0:0;
@@ -266,6 +266,7 @@ addEventListener('online',()=>{if(!dlg.open&&status==='error')loadTask=fromServe
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open&&status!=='pending')loadTask=fromServer()});
 function accountLinks(){
  if(status!=='ok')return '';
+ if(window.sonaDevice)return window.sonaDevice.links(state);
  return state.signedIn?'<a class="setting accountLink" target="_top" href="/signout-with-chatgpt?return_to=%2F">Sign out<span>'+(state.admin?'Site owner':'Signed in')+'</span></a>':'<a class="setting accountLink" target="_top" href="/signin-with-chatgpt?return_to=%2F">Sign in with ChatGPT</a>'
 }
 window.sonaAppearance={open,accountLinks,canEdit};

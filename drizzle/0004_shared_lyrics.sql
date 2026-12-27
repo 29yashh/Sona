@@ -1,0 +1,5 @@
+CREATE TABLE song_lyrics (
+ song_id TEXT PRIMARY KEY NOT NULL REFERENCES music(id) ON DELETE CASCADE,
+ body TEXT NOT NULL,
+ version TEXT NOT NULL
+);

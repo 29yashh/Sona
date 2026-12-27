@@ -1,0 +1,13 @@
+:root[data-toned] :is(#dock,#expanded,#panel[data-view=lyrics]){
+ --fg:white;--bg:var(--song-tone);--surface:var(--song-tone);--sub:#ffffffdb;
+ --soft:#ffffffcf;--field:#0003;--accent:var(--song-ink);--button:#0005;
+ background-color:var(--song-tone);color:white;color-scheme:dark;
+}
+:root[data-toned] #expanded .blur{opacity:.24}
+:root[data-toned] #expanded{background-image:linear-gradient(transparent,#0009)}
+:root[data-toned] #panel[data-view=lyrics] .lyr{color:var(--song-ink);opacity:1}
+:root[data-toned] #panel[data-view=lyrics] .lyr:is(.current,:hover,:focus-visible){color:white}
+:root[data-toned] #panel[data-view=lyrics] button.lyr.current{box-shadow:-3px 0 white;padding-left:12px}
+@media(prefers-reduced-motion:no-preference){
+ :root[data-toned] :is(#dock,#expanded,#panel[data-view=lyrics],#panel[data-view=lyrics] header){transition:background-color .35s ease}
+}

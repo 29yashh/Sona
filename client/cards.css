@@ -1,0 +1,46 @@
+#expanded{overscroll-behavior:contain;align-items:flex-start;scrollbar-width:none}
+#expanded .blur{position:fixed;pointer-events:none}
+#expanded .bigcover{touch-action:pan-y pinch-zoom;max-height:44svh;object-fit:cover}
+#expanded .full{margin:0 auto;min-height:100%;justify-content:center}
+#lyricPeek{grid-column:1/-1;background:var(--song-tone,#393053);border-radius:20px;padding:16px 20px 26px;margin:0 0 18px;box-shadow:inset 0 1px #ffffff20;scroll-margin:20px}
+#lyricPeek header{display:flex;align-items:center;gap:8px}
+#lyricPeek header strong{flex:1}
+#peekText{text-align:left;font-size:1.38rem;line-height:1.42;font-weight:750;display:block;width:100%;height:9.8em;overflow:hidden;overflow-wrap:anywhere;color:var(--song-ink,#eee)}
+#peekText span{display:block;margin:10px 0}
+#peekText .lit{color:white}
+#shareCard{margin:auto auto 0;max-width:100%;width:540px;max-height:96dvh;padding:14px 18px calc(18px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));background:#1e1e22;color:white;border-radius:26px 26px 0 0;overscroll-behavior:contain}
+#shareCard button{padding:10px 14px;border-radius:30px;min-height:42px;font-size:14px;color:white;background:#343438;font-weight:650}
+#shareCard [aria-pressed=true],#shareCard #sendCard{color:#151518;background:white}
+#shareCard button:disabled{opacity:.5}
+#shareCard small{display:block;overflow-wrap:anywhere;text-align:center;color:#ddd}
+#shareCard .cardTabs,#shareCard .cardActions,#shareCard .cardStyles,.cardBody{display:flex;gap:8px;justify-content:center;margin:12px auto;flex-wrap:wrap}
+#shareCard .cardTabs button{flex:1}
+#shareCard canvas{width:min(30dvh,66vw);aspect-ratio:9/16;border-radius:16px;touch-action:pan-y;max-width:100%}
+#chooseLines{flex:1;min-width:145px;font-size:14px}
+#choices{position:relative;max-height:43dvh;overflow:auto;overscroll-behavior:contain;margin-top:8px}
+#shareCard #choices button{text-align:left;width:100%;border-radius:10px;display:block;margin-bottom:4px;overflow-wrap:anywhere}
+#shareCard #choices [aria-pressed=true]{background:var(--song-ink,#d5c7ff)}
+#shareCard::backdrop{background:#000a}
+@media(max-width:510px){
+ .cardBody:has(#chooseLines:not([hidden])) canvas{width:39vw;align-self:start}
+ #choices{max-height:59vw}
+ #shareCard button{padding:9px 11px}
+ #expanded .bigcover{width:min(100%,41svh)}
+}
+@media(max-width:740px){
+ #panel[data-view=lyrics]{width:100%;border:0;overscroll-behavior:contain}
+ #panel[data-view=lyrics] .panelBody{padding-bottom:20vh}
+}
+@media(prefers-reduced-motion:no-preference){
+ #shareCard[open],#panel[data-view=lyrics]:not([hidden]){animation:riseSheet .28s cubic-bezier(.22,.75,.22,1)}
+ #peekText .lit{transition:color .18s}
+ @keyframes riseSheet{from{transform:translateY(65px);opacity:.25}to{transform:none;opacity:1}}
+}
+.lyricsControls{position:sticky;bottom:0;padding:10px 0 calc(14px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));background:var(--surface);box-shadow:0 -9px 16px var(--surface)}
+.lyricsControls .transport{margin-top:8px;justify-content:space-evenly}
+#panel[data-view=lyrics] header h2{flex:1}
+#panel[data-view=lyrics] .panelBody{min-height:calc(100dvh - 195px)}
+#panel[data-view=lyrics] .lyr{scroll-margin-block:80px 130px}
+@media(prefers-reduced-motion:reduce){#expanded .blur .cover{animation:none}}
+@media(max-width:760px){#expanded .blur .cover{animation:none;filter:blur(28px) brightness(.45)}}
+.cardBody{align-items:flex-start}#shareCard canvas{height:auto}#shareCard button{overflow-wrap:anywhere}#shareCard #choices button{justify-content:flex-start}

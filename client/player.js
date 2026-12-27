@@ -1,10 +1,15 @@
 'use strict';
-const p={name:'Listener',theme:'dark',fav:[],history:[],count:{},show:true,lyrics:{},volume:.8,shuffle:false,repeat:0,eq:[0,0,0,0,0],fade:0,sort:'recent',queue:[],pos:0,elapsed:0,context:'Songs',lists:[
- {id:'night',name:'Night Drive',genre:'Electronic',ids:['1','5','7','4','6','9'],mix:true},
- {id:'dawn',name:'Slow Mornings',genre:'Lo-fi',ids:['3','8','2','9','6'],mix:true},
- {id:'deep',name:'Deep Focus',genre:'Ambient',ids:['6','2','9','4','8'],mix:true}
-]};
+const p={name:'Listener',theme:'dark',fav:[],history:[],count:{},lyrics:{},volume:.8,shuffle:false,repeat:0,eq:[0,0,0,0,0],fade:0,sort:'recent',queue:[],pos:0,elapsed:0,context:'Songs',lists:[]};
 try{Object.assign(p,JSON.parse(localStorage.getItem('sona-v1')||'{}'))}catch{}
+// Retire starter IDs from saved device libraries without touching real tracks.
+const keepTrack=id=>!/^[1-9]$/.test(id);
+p.lists=p.lists.filter(l=>!l.mix);
+for(const l of p.lists)l.ids=l.ids.filter(keepTrack);
+p.fav=p.fav.filter(keepTrack);
+p.history=p.history.filter(keepTrack);
+for(const key of ['count','lyrics'])for(const id of Object.keys(p[key]))if(!keepTrack(id))delete p[key][id];
+if(!keepTrack(p.queue[p.pos]))p.context='Songs';
+delete p.show;
 let warned=false;
 function save(){try{localStorage.setItem('sona-v1',JSON.stringify(p))}catch{if(!warned){warned=true;toast('Storage is full or disabled. Changes may be temporary.')}}}
 const shuffle=ls=>{for(let i=ls.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ls[i],ls[j]]=[ls[j],ls[i]]}return ls};
@@ -36,17 +41,31 @@ const player=(()=>{
  clearTimeout(overlap);other().pause();
  for(const d of decks)if(d.gain){d.gain.gain.cancelScheduledValues(ctx.currentTime);d.gain.gain.setValueAtTime(1,ctx.currentTime)}
  }
- function info(){
- const s=now();
- if(ms)try{
- ms.metadata=s?new MediaMetadata({title:s.name,artist:s.artist,album:s.album,artwork:s.art?[{src:new URL(s.art,location.href).href}]:[]}):null;
- ms.playbackState=!s?'none':a.paused?'paused':'playing'
+ function position(){
+ if(!ms?.setPositionState)return;
+ const d=duration(),t=a.currentTime;
+ try{
+ if(now()&&Number.isFinite(d)&&d>0&&Number.isFinite(t))
+ ms.setPositionState({duration:d,playbackRate:a.playbackRate||1,position:Math.max(0,Math.min(t,d))});
+ else ms.setPositionState()
  }catch{}
+ }
+ function info(){
+ if(!ms)return;
+ const s=now();
+ try{ms.playbackState=!s?'none':a.paused?'paused':'playing'}catch{}
+ position();
+ if(!s){try{ms.metadata=null}catch{}return}
+ const fields={title:s.name||'Sona',artist:s.artist||'',album:s.album||''};
+ try{
+ const src=new URL(s.art||'art/icon-512.png',location.href).href;
+ ms.metadata=new MediaMetadata({...fields,artwork:[{src}]})
+ }catch{try{ms.metadata=new MediaMetadata(fields)}catch{}}
  }
  function tick(){
  const t=a.currentTime,d=duration();p.elapsed=t;
  if(Math.floor(t/5)!==last){last=Math.floor(t/5);save()}
- if(ms&&ms.setPositionState&&d&&t<=d)try{ms.setPositionState({duration:d,playbackRate:1,position:t})}catch{}
+ position()
  paintTime(t,d);
  if(p.fade&&ctx&&d>p.fade*2&&t>1&&d-t>.08&&d-t<=p.fade&&p.repeat!==2&&!a.paused&&until!==-1&&(p.pos+1<p.queue.length||p.repeat===1))next(true,d-t)
  }
@@ -56,14 +75,14 @@ const player=(()=>{
  try{await a.play()}catch(e){if(token===version&&e.name!=='AbortError'){toast('Could not play this track. Check the file or connection.');sync()}}
  }
  function pause(){stopMix();a.pause();p.elapsed=a.currentTime;save();sync()}
- function seek(t){if(!now())return;stopMix();a.currentTime=Math.min(duration()||t,Math.max(0,t));tick()}
+ function seek(t){if(!now()||!Number.isFinite(t))return;stopMix();a.currentTime=Math.max(0,Math.min(duration()||t,t));tick()}
  function load(auto=true,from=0,fade=0){
  version++;marked=false;stopMix();
  const old=a;
  if(fade&&a.gain&&other().gain)a=other();else{fade=0;a.pause()}
  const s=now();p.elapsed=from;
  if(!s){a.removeAttribute('src');a.load();info();redrawTrack();save();return}
- a.preload='metadata';a.src=s.source;
+ a.preload='metadata';a.src=s.source;a.playbackRate=p.rate||1;
  if(from>0)a.currentTime=from;
  if(fade){
  const t=ctx.currentTime;
@@ -80,8 +99,10 @@ const player=(()=>{
  }
  function next(auto=false,fade=0){
  if(!now())return;
+ if(!auto&&marked&&a.currentTime<30)window.sonaEvent?.('skip',now());
  if(auto&&until===-1){until=0;pause();seek(0);toast('Sleep timer finished');return}
  if(auto&&p.repeat===2){seek(0);play();return}
+ if(auto&&p.auto&&!p.repeat&&p.pos+1===p.queue.length)p.queue.push(...plus.radio());
  if(auto&&p.pos+1===p.queue.length&&!p.repeat){pause();seek(0);return}
  p.pos=(p.pos+1)%p.queue.length;load(true,0,fade)
  }
@@ -110,14 +131,39 @@ const player=(()=>{
  for(const d of decks){
  d.onplaying=()=>{if(d!==a||!now())return;window.sonaSpotify?.pause();
  const id=now().id;
- if(!marked){marked=true;p.history=[id,...p.history.filter(x=>x!==id)].slice(0,300);p.count[id]=(p.count[id]||0)+1;save()}
+ window.sonaPrepareLyrics?.(now());
+ if(!marked&&!p.incognito){window.sonaEvent?.('play',now());marked=true;p.history=[id,...p.history.filter(x=>x!==id)].slice(0,300);p.count[id]=(p.count[id]||0)+1;save()}
  info();sync()};
- d.onpause=()=>{if(d===a){info();sync()}};
- d.ontimeupdate=()=>{if(d===a)tick()};
+ d.onpause=()=>{if(d===a&&a.paused){p.elapsed=a.currentTime;save();info();sync()}};
+ let seconds=0,lastTime=0,lastSong;
+ d.ontimeupdate=()=>{if(d!==a)return;
+  const t=now(),delta=d.currentTime-lastTime;
+  if(lastSong!==t?.id){seconds=0;lastSong=t?.id}
+  else if(!d.paused&&delta>0&&delta<3)seconds+=delta;
+  lastTime=d.currentTime;
+  if(seconds>=15){if(t&&!p.incognito){
+   const day=new Date().toLocaleDateString('sv-SE');
+   p.days??={};p.days[day]??={};p.days[day][t.id]=(p.days[day][t.id]||0)+15;
+   for(const k of Object.keys(p.days).sort().slice(0,-366))delete p.days[k]
+  }window.sonaEvent?.('tick',t,15);seconds-=15}
+  tick()
+ };
  d.onloadedmetadata=()=>{if(d===a){if(now()&&isFinite(a.duration))now().duration=a.duration;tick()}};
  d.onended=()=>{if(d===a&&d.ended)next(true)}
  }
+ function bindControls(){
  if(ms)for(const [k,f] of Object.entries({play,pause,nexttrack:()=>next(),previoustrack:prev,seekto:e=>seek(e.seekTime),seekbackward:e=>seek(a.currentTime-(e.seekOffset||10)),seekforward:e=>seek(a.currentTime+(e.seekOffset||10)),stop:pause}))try{ms.setActionHandler(k,f)}catch{}
- addEventListener('pagehide',()=>{p.elapsed=a.currentTime;save()});
+ }
+ bindControls();
+ function checkpoint(){
+ if(!now())return;
+ p.elapsed=a.currentTime;save();info()
+ }
+ addEventListener('pagehide',checkpoint);
+ addEventListener('pageshow',()=>{bindControls();info()});
+ document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)checkpoint();
+ else{bindControls();info()}
+ });
  return {play,pause,toggle:()=>a.paused?play():pause(),seek,start,next,prev,random,load,restore,info,get audio(){return a},duration,timer,get sleep(){return until},adjust,fx}
 })();

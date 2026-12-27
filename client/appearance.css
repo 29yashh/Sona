@@ -89,17 +89,17 @@ body{isolation:isolate}
  :root[data-cards=small]{--cols:3}
  :root[data-cards=list] .grid{grid-template-columns:minmax(0,1fr);margin:0;padding:0}
  :root[data-cards=small] .card .info small{font-size:.78rem}
- :root[data-side=compact]{--tabs:calc(48px + env(safe-area-inset-bottom))}
+ :root[data-side=compact]{--tabs:calc(48px + var(--safe-bottom,env(safe-area-inset-bottom,0px)))}
  :root[data-side=compact] #tabs span{position:absolute;clip-path:inset(100%);width:1px;height:1px}
- :root[data-side=right] #tabs{inset:0 0 auto;padding:env(safe-area-inset-top) 0 0;height:calc(62px + env(safe-area-inset-top))}
- :root[data-side=right] #main{top:calc(62px + env(safe-area-inset-top));padding-top:0;bottom:calc(var(--base) + env(safe-area-inset-bottom))}
- :root[data-side=right] #dock{bottom:env(safe-area-inset-bottom)}
+ :root[data-side=right] #tabs{inset:0 0 auto;padding:var(--safe-top,env(safe-area-inset-top,0px)) 0 0;height:calc(62px + var(--safe-top,env(safe-area-inset-top,0px)))}
+ :root[data-side=right] #main{top:calc(62px + var(--safe-top,env(safe-area-inset-top,0px)));padding-top:0;bottom:calc(var(--base) + var(--safe-bottom,env(safe-area-inset-bottom,0px)))}
+ :root[data-side=right] #dock{bottom:var(--safe-bottom,env(safe-area-inset-bottom,0px))}
  :root[data-bar=compact]{--base:53px}
  :root[data-bar=compact] #dock .cover{width:37px}
  :root[data-bar=compact] #dock small{display:none}
  :root[data-bar=floating]{--base:83px}
  :root[data-bar=floating] #dock{inset:auto 9px calc(var(--tabs) + 8px);border-radius:var(--radius);overflow:hidden}
- :root[data-side=right][data-bar=floating] #dock{bottom:calc(8px + env(safe-area-inset-bottom))}
+ :root[data-side=right][data-bar=floating] #dock{bottom:calc(8px + var(--safe-bottom,env(safe-area-inset-bottom,0px)))}
  :root[data-bar=floating] #dock .timeline{top:-6px}
  #tabs .navitem{font-size:clamp(12px,.75rem,15px)}
  h2{font-size:clamp(18px,1.29rem,26px)}
@@ -114,7 +114,7 @@ body{isolation:isolate}
 #appearance button,#appearance input,#appearance select{transition:background .18s,border-color .18s}
 #appearance :focus-visible{outline:2px solid #ff93a6;outline-offset:2px}
 #appearance #looktitle{outline:none}
-.editor{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);--ep:23px}
+.editor{height:100%;display:flex;flex-direction:column;padding-top:var(--safe-top,env(safe-area-inset-top,0px));--ep:23px}
 .editHead,.editFoot,.previewWrap,.scopes{flex:none}
 .editHead,.edRow,.previewInfo,.imageControl,.fontPick,.themeNames>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .editHead{padding:15px var(--ep) 10px}
@@ -177,7 +177,7 @@ body{isolation:isolate}
 .themeNames button[data-op=use]{min-height:50px;flex:1;display:flex;flex-direction:row;justify-content:start;align-items:center;overflow:hidden}
 .themeNames span:last-child{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 #themeName{flex:1}
-.editFoot{padding:13px var(--ep) calc(16px + env(safe-area-inset-bottom));border-top:1px solid #ffffff20;box-shadow:0 -8px 22px #0001}
+.editFoot{padding:13px var(--ep) calc(16px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));border-top:1px solid #ffffff20;box-shadow:0 -8px 22px #0001}
 .edCancel{margin-left:auto}
 .edSave,.returnEdit{background:#ff6a86;color:#200611}
 #appearance .edSave:disabled{opacity:.55;cursor:default}
@@ -206,7 +206,7 @@ body{isolation:isolate}
 .mini[data-nav=right] .previewSide{grid-column:2;grid-row:1}
 .mini[data-bar=floating] .previewBar{margin:0 8px 3px;border-radius:var(--mini-radius);border:1px solid var(--line)}
 .mini[data-bar=compact] .previewBar{height:16px;align-self:end}
-@media(max-height:750px){.mini{height:98px;grid-template-rows:1fr 18px}.sampleCards img{height:27px}.editHead{padding:8px var(--ep)}.previewInfo{margin:4px 0}.previewSide{gap:6px}.scopes{margin-bottom:8px}.editFoot{padding-top:9px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
+@media(max-height:750px){.mini{height:98px;grid-template-rows:1fr 18px}.sampleCards img{height:27px}.editHead{padding:8px var(--ep)}.previewInfo{margin:4px 0}.previewSide{gap:6px}.scopes{margin-bottom:8px}.editFoot{padding-top:9px;padding-bottom:calc(10px + var(--safe-bottom,env(safe-area-inset-bottom,0px)))}}
 @media(max-width:480px){
  #appearance{border:0;width:100%}
  .editor{--ep:17px}

@@ -1,0 +1,43 @@
+:root {
+ --safe-top:env(safe-area-inset-top,0px);
+ --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+:root[data-sona-edge] {
+ --safe-top:max(38px,env(safe-area-inset-top,0px));
+ --safe-bottom:max(32px,env(safe-area-inset-bottom,0px));
+}
+:root[data-sona-edge] #sonaRefresh{top:calc(var(--safe-top) + 6px)!important}
+:root[data-sona-edge] #cinema,:root[data-sona-edge] #dialog,:root[data-sona-edge] #spotify{
+ max-height:calc(100dvh - 2 * max(var(--safe-top),var(--safe-bottom)) - 12px)
+}
+:root[data-sona-edge] #shareCard{max-height:calc(100dvh - var(--safe-top) - 4px)}
+:root[data-sona-edge] body.adminSafe{padding-top:calc(16px + var(--safe-top));padding-bottom:calc(16px + var(--safe-bottom))}
+:root[data-sona-edge] #msg{top:var(--safe-top)}
+@media(min-width:761px){
+ :root[data-sona-edge] #main,:root[data-sona-edge] #side{top:var(--safe-top);bottom:calc(var(--base) + var(--safe-bottom))}
+ :root[data-sona-edge] #dock{bottom:var(--safe-bottom)}
+ :root[data-sona-edge][data-bar=floating] #dock{bottom:calc(12px + var(--safe-bottom))}
+}
+@media(max-width:800px){
+ body.adminSafe #pages{top:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;box-sizing:border-box}
+ body.adminSafe #pages>button:not([data-view]){display:none}
+ body.adminSafe #pages>button{min-width:0;align-items:center;justify-content:center;margin:0;white-space:normal}
+}
+@media(max-width:760px){
+ #main,#dock,#tabs,#panel[data-view=settings]{max-width:var(--sona-visible,100%);box-sizing:border-box}
+ #main,#tabs,#panel[data-view=settings]{inset-inline:0;width:var(--sona-visible,100%)}
+ #main{overflow-x:hidden}
+ #top,#view{width:100%;min-width:0;padding-inline:var(--gutter)}
+ #view .homeEdit{align-items:center;justify-content:center;gap:6px;min-height:42px;margin:6px auto 14px}
+ #panel[data-view=settings]{padding-inline:var(--gutter);padding-bottom:calc(20px + var(--safe-bottom))}
+ #panel .setting{gap:10px;overflow-wrap:anywhere}
+ #panel .setting>span{white-space:normal;text-align:right;flex-shrink:0}
+ #panel .plusBar,#view .plusBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ :is(#panel,#view) .plusBar .pill{min-width:0;height:auto;min-height:44px;padding:8px 4px;white-space:normal;justify-content:center}
+ #tabs .navitem{min-width:0}
+ :root[data-sona-edge]:not([data-side=right]) #tabs{padding-bottom:var(--safe-bottom)}
+}
+@media(max-width:420px){
+ #top.isHome #import span{display:none}
+ #top.isHome #import{width:40px;height:40px;padding:0;justify-content:center}
+}
