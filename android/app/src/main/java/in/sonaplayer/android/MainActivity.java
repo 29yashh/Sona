@@ -37,6 +37,7 @@ public final class MainActivity extends Activity {
         setContentView(web);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
+        settings.setUserAgentString(settings.getUserAgentString()+" SonaExternalAuth/1");
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setDomStorageEnabled(true);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
@@ -58,7 +59,14 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){
                 Uri u=request.getUrl();
-                if(!request.isForMainFrame()||trusted(u))return false;
+                if(!request.isForMainFrame())return false;
+                // Google OAuth must begin in the system browser with its own cookies.
+                if(trusted(u)&&"/auth/google".equals(u.getPath())&&u.getQuery()==null&&u.getFragment()==null){
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(ORIGIN+"/auth/google")).addCategory(Intent.CATEGORY_BROWSABLE));}
+                    catch(ActivityNotFoundException ex){message("Browser unavailable. Copy the sign-in link and open it manually.");}
+                    return true;
+                }
+                if(trusted(u))return false;
                 if("https".equals(u.getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}
                 catch(ActivityNotFoundException ex){message("Browser unavailable.");}
                 return true;
