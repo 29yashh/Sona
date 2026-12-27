@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+def metaId = providers.gradleProperty("SONA_META_APP_ID").orElse("").get().trim()
+if (!(metaId ==~ /[0-9]*/)) throw new GradleException("Use a numeric Meta app ID")
+def snapId = providers.gradleProperty("SONA_SNAP_CLIENT_ID").orElse("").get().trim()
+if (!(snapId ==~ /[a-zA-Z0-9_.-]*/)) throw new GradleException("Invalid Snap Client ID")
+android {
+ namespace 'in.sonaplayer.android'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'in.sonaplayer.android.playback'
+  minSdk 26
+  targetSdk 35
+  versionCode 2
+  versionName '1.1'
+  buildConfigField 'String', 'META_APP_ID', '"' + metaId + '"'
+  buildConfigField "String", "SNAP_CLIENT_ID", '"' + snapId + '"'
+ }
+ buildFeatures { buildConfig true }
+ compileOptions {
+  sourceCompatibility JavaVersion.VERSION_17
+  targetCompatibility JavaVersion.VERSION_17
+ }
+}
+dependencies {
+ implementation 'androidx.core:core:1.15.0'
+ implementation 'androidx.webkit:webkit:1.12.1'
+}
