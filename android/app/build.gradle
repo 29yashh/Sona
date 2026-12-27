@@ -3,7 +3,28 @@ def metaId = providers.gradleProperty("SONA_META_APP_ID").orElse("").get().trim(
 if (!(metaId ==~ /[0-9]*/)) throw new GradleException("Use a numeric Meta app ID")
 def snapId = providers.gradleProperty("SONA_SNAP_CLIENT_ID").orElse("").get().trim()
 if (!(snapId ==~ /[a-zA-Z0-9_.-]*/)) throw new GradleException("Invalid Snap Client ID")
+def ciKeystore = providers.environmentVariable('SONA_SIGNING_KEYSTORE_PATH').orNull
+def ciStorePassword = providers.environmentVariable('SONA_SIGNING_STORE_PASSWORD').orNull
+def ciKeyAlias = providers.environmentVariable('SONA_SIGNING_KEY_ALIAS').orNull
+def ciKeyPassword = providers.environmentVariable('SONA_SIGNING_KEY_PASSWORD').orNull
+def signedUpdate = [ciKeystore, ciStorePassword, ciKeyAlias, ciKeyPassword].every { it }
+if ([ciKeystore, ciStorePassword, ciKeyAlias, ciKeyPassword].any { it } && !signedUpdate) {
+ throw new GradleException('Incomplete Sona signing configuration')
+}
 android {
+ if (signedUpdate) {
+  signingConfigs {
+   sonaUpdate {
+    storeFile file(ciKeystore)
+    storePassword ciStorePassword
+    keyAlias ciKeyAlias
+    keyPassword ciKeyPassword
+   }
+  }
+  buildTypes {
+   debug { signingConfig signingConfigs.sonaUpdate }
+  }
+ }
  namespace 'in.sonaplayer.android'
  compileSdk 35
  defaultConfig {

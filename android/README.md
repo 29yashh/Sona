@@ -40,3 +40,9 @@ Source checks cover bridge behaviour with mocked browser APIs. No Android build 
 ## Live updates
 
 Launch loads the hosted Sona URL. The player refreshes the shared catalogue while online. For web releases, change the site service worker cache version and version changed assets. The app checks for worker updates on launch, on return to the player and every five minutes while visible. Tap the update notice when ready to reload. Unpublished source changes, Android permissions, app branding and native bridge changes require separate deployment or APK updates.
+
+## Automated builds in this repository
+
+The root workflow **Build Sona Android APK** runs on main branch Android changes and manual dispatch. Download its APK artifact from Actions. Without signing secrets it produces a test-only APK; it may not update an existing installation. Do not uninstall to work around signature mismatches.
+
+For signed updates, use the original APK's keystore and add the following repository Actions secrets in Settings → Secrets and variables → Actions: `SONA_SIGNING_KEYSTORE_BASE64` (base64-encoded keystore), `SONA_SIGNING_STORE_PASSWORD`, `SONA_SIGNING_KEY_ALIAS`, and `SONA_SIGNING_KEY_PASSWORD`. Never commit these values. The workflow verifies APK signatures; compare the printed SHA-256 certificate fingerprint with the installed APK's signing certificate before distributing any update. Keep versionCode increasing for each distributed update. Signed artifacts are debug builds for the existing direct-install workflow, not Play Store releases.
