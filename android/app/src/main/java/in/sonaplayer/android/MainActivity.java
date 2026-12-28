@@ -22,6 +22,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private File pendingSave;
     private boolean busy;
+    private boolean background;
     private ValueCallback<Uri[]> chooser;
     private static boolean trusted(Uri u){
         return u!=null && "https".equals(u.getScheme()) && Uri.parse(ORIGIN).getAuthority().equals(u.getAuthority());
@@ -181,6 +182,22 @@ public final class MainActivity extends Activity {
             if(!"true".equals(r)){if(web.canGoBack())web.goBack();else finish();}
         });
     }
+    boolean isBackground(){return background;}
+    void restorePlayback(org.json.JSONObject state){
+        if(!isDestroyed()&&web!=null&&web.getUrl()!=null&&trusted(Uri.parse(web.getUrl())))
+            web.evaluateJavascript("window.sonaForeground?.("+state.toString()+")",null);
+    }
+    @Override protected void onPause(){
+        background=true;
+        if(web!=null&&web.getUrl()!=null&&trusted(Uri.parse(web.getUrl())))
+            web.evaluateJavascript("window.sonaBackground?.()",null);
+        super.onPause();
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        background=false;
+        PlaybackService.returnToWeb(this);
+    }
     void control(String action,long position){
         if(!isDestroyed()&&web.getUrl()!=null&&trusted(Uri.parse(web.getUrl())))
             web.evaluateJavascript("window.sonaControls?.("+org.json.JSONObject.quote(action)+","+position+")",null);
@@ -191,3 +208,4 @@ public final class MainActivity extends Activity {
         web.destroy();io.shutdown();super.onDestroy();
     }
 }
+

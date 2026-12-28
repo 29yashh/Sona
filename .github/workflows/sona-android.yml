@@ -54,6 +54,8 @@ jobs:
             echo "SONA_SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/sona-update.keystore" >> "$GITHUB_ENV"
             echo "artifact=Sona-signed-update-APK" >> "$GITHUB_OUTPUT"
           fi
+      - name: Test playback bridge
+        run: node --test tests/playback-bridge.test.cjs
       - name: Build APK
         env:
           SONA_SIGNING_STORE_PASSWORD: ${{ secrets.SONA_SIGNING_STORE_PASSWORD }}
