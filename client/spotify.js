@@ -58,7 +58,7 @@
  }
  function disconnect(){
   epoch++;seq++;clearInterval(timer);sdk?.disconnect();sdk=sdkLoading=session=state=null;device='';playing=active=remote=false;rows=[];
-  sessionStorage.removeItem(key);sessionStorage.removeItem(pending);layout();
+  sessionStorage.removeItem(key);sessionStorage.removeItem(pending);layout();window.dispatchEvent?.(new Event('sona-spotify-session'));
  }
  const artists=x=>x.artists?.map(a=>a.name).join(', ')||'';
  const cover=x=>{
@@ -237,7 +237,20 @@
  dialog.onclick=e=>{const b=e.target.closest('[data-sp]');if(b)handle(b).catch(report)};
  dialog.onclose=()=>{seq++;clearInterval(timer)};
  function open(){if(!dialog.open)dialog.showModal();if(!dialog.children.length)layout();else watch();if(location.hash==='#spotify')history.replaceState(null,'','/')}
- window.sonaSpotify={open,pause(){if(active&&playing)sdk?.pause().catch(()=>{})}};
+ async function libraryPlaylists(){
+  const version=epoch,items=new Map();let next='me/playlists?limit=50',visited=new Set();
+  while(next&&!visited.has(next)){
+   visited.add(next);const r=await api(next);if(version!==epoch)fail('Disconnected.');
+   for(const x of r.items||[]){if(!valid(x)||x.type!=='playlist'||!x.name)continue;
+    const src=x.images?.[0]?.url;
+    items.set(x.id,{id:x.id,name:x.name,art:/^https:\/\/[\w.-]+\.scdn\.co\//.test(src)?src:'',count:x.items?.total??x.tracks?.total??null,type:'playlist'});
+   }
+   next=r.next;
+  }
+  return [...items.values()];
+ }
+ function openPlaylist(x){open();browse('playlist',x)}
+ window.sonaSpotify={open,connected:()=>!!session,libraryPlaylists,openPlaylist,pause(){if(active&&playing)sdk?.pause().catch(()=>{})}};
  async function callback(){
   const query=new URLSearchParams(location.hash.slice(9));
   history.replaceState(null,'','/');
@@ -247,7 +260,7 @@
   if(query.has('error')||!query.get('code'))fail('Spotify did not authorize access. Tap Connect Spotify to retry.');
   status('Connecting…');
   await token({grant_type:'authorization_code',code:query.get('code'),redirect_uri,code_verifier:data.code_verifier});
-  layout();
+  layout();window.dispatchEvent?.(new Event('sona-spotify-session'));
  }
  if(location.hash.startsWith('#spotify?'))callback().catch(report);
  else if(location.hash==='#spotify')open();

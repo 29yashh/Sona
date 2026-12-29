@@ -1,0 +1,10 @@
+.discoveryHero{margin:8px 0 28px;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--surface)}
+.discoveryRail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain;position:relative}
+.discoverySlide{position:relative;flex:0 0 100%;min-width:0;min-height:260px;display:flex;align-items:center;gap:28px;padding:28px;scroll-snap-align:start}
+.discoverySlide>img,.discoveryBlank{width:190px;height:190px;object-fit:cover;border-radius:18px;flex:none;background:var(--field)}
+.discoveryBlank{display:grid;place-items:center}.discoverySlide>div{min-width:0}.discoverySlide h2{font-size:clamp(1.5rem,3vw,2.6rem);overflow-wrap:anywhere;margin:8px 0}.discoverySlide p{margin-bottom:18px}
+.discoveryControls{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.discoveryControls button{font-size:.875rem;min-height:44px;padding:0 8px}.discoveryControls span,.discoveryReason{font-size:.875rem;color:var(--sub)}
+.discoveryReason{display:block;margin:-6px 5px 20px}.discoveryIntro{margin:14px 0 24px}
+@media(max-width:600px){.discoverySlide{padding:20px;gap:16px;min-height:220px}.discoverySlide>img,.discoveryBlank{width:110px;height:140px}.discoverySlide h2{font-size:1.45rem}.discoveryControls{gap:4px}.discoveryControls button{font-size:.82rem}.discoveryControls span{font-size:.8rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

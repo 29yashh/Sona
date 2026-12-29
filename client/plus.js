@@ -98,8 +98,7 @@
  let rails=[];
  function homePlus(){
   rails=mixes();
-  const hour=new Date().getHours();
-  return section('Good '+(hour<12?'morning':hour<17?'afternoon':'evening')+', '+p.name)+buttons()+(rails.length?section('Made for you')+'<div class="grid rail">'+rails.map((m,i)=>card({...m.tracks[0],name:m.name},'plus2','mix|'+i,count(m.tracks.length))).join('')+'</div>':'')
+  return rails.length?section('Made for you')+'<div class="grid rail">'+rails.map((m,i)=>card({...m.tracks[0],name:m.name},'plus2','mix|'+i,count(m.tracks.length))).join('')+'</div>':''
  }
  async function copyTrack(t,remove=false){
   if(!t||pendingCopies.has(t.id))return;

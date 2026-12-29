@@ -10,7 +10,7 @@ const env=local();
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://'+req.headers.host),path=url.pathname;
-  if(path.startsWith('/api/')){
+  if(path.startsWith('/api/')||path==='/link-app'){
    const parts=[];for await (const chunk of req)parts.push(chunk);
    const headers=new Headers(req.headers);
    headers.set('oai-authenticated-user-id','preview-account');

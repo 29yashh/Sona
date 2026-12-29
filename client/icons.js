@@ -34,3 +34,5 @@ const solid=['play','pause','prev','next'].includes(name);
 const shape=name==='more'?'<g stroke="none" fill="currentColor"><circle cx="4" cy="12" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="20" cy="12" r="1.85"/></g>':`<path ${name==='prev'?'transform="translate(24 0) scale(-1 1)"':''} d="${paths[name==='prev'?'next':name]}"/>`;
 return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${solid||fill?'currentColor':'none'}" stroke="currentColor" stroke-width="${solid?0:name==='wave'?3.3:1.8}" stroke-linejoin="round" stroke-linecap="round">${shape}</svg>`
 }
+
+function brandMark(size=28){return '<img class="sonaMark" src="/art/sona-mark.png?v=54" alt="" width="'+size+'" height="'+size+'" aria-hidden="true">'}

@@ -28,21 +28,23 @@ const empty=(i,t,d='',button='')=>`<div class="empty">${icon(i,42)}<h2>${esc(t)}
 const importBtn=()=>pill('import','plus','Import Music','','accent');
 const spotifyBtn=()=>pill('spotify','wave','Spotify');
 const newBtn=()=>pill('new','plus','New Playlist','','accent');
-const closeMenu=()=>{$('#menu').hidden=$('#shield').hidden=true};
+let menuTrigger;
+const closeMenu=()=>{const open=!$('#menu').hidden;$('#menu').hidden=$('#shield').hidden=true;if(open&&menuTrigger?.isConnected)menuTrigger.focus({preventScroll:true})};
 function toast(t){const el=$('#snack');el.textContent=t;el.hidden=false;clearTimeout(timerId);timerId=setTimeout(()=>el.hidden=true,3500)}
 function rebuild(){
  catalog=new Map([...local,...shared].map(s=>[s.id,s]));
+ globalThis.sonaGenres?.scan([...catalog.values()]);
  if(page==='playlist'&&!lists().includes(list(detail))){page='home';detail=''}
  player.restore();render()
 }
 function navigation(){
  $('#nav').innerHTML=nav('home')+nav('shared')+'<button class="navitem" data-act="spotify">'+icon('wave',21)+'<span>Spotify</span></button>'+nav('favorites')+nav('recent')+
- `<div class="label">Library</div>`+nav('downloads')+nav('songs',page==='songs'||page==='added')+nav('albums',page==='albums'||page==='album')+nav('artists',page==='artists'||page==='artist')+
+ `<div class="label">Library</div>`+nav('library')+nav('downloads')+nav('songs',page==='songs'||page==='added')+nav('albums',page==='albums'||page==='album')+nav('artists',page==='artists'||page==='artist')+
  `<div class="label"><button data-act="nav" data-val="playlists">Playlists</button>${btn('new','plus','Create playlist','','',18)}</div>`+
  lists().map(l=>`<button class="navitem listitem ${page==='playlist'&&detail===l.id?'active':''}" ${attr('playlist',l.id)}>${art(listArt(l))}<span>${esc(l.name)}</span></button>`).join('')+
  (!lists().length?pill('new','plus','New Playlist'):'');
  $('#profile').innerHTML=`<button data-act="settings" title="Settings"><span class="avatar">${esc(Array.from(p.name)[0]?.toUpperCase()||'L')}</span><b>${esc(p.name)}</b>${icon('settings',19)}</button>`;
- $('#tabs').innerHTML=nav('home')+nav('search')+nav('library',!['home','playlists','playlist','search'].includes(page))+nav('playlists',['playlists','playlist'].includes(page))
+ $('#tabs').innerHTML=nav('home')+nav('shared')+nav('search')+nav('library',!['home','shared','playlists','playlist','search'].includes(page))+nav('playlists',['playlists','playlist'].includes(page))
 }
 let canEditHome=false;
 const showHome=k=>!studioHome.hero?.hidden?.includes(k);
@@ -53,7 +55,7 @@ function hero(){
  if(!songs().length)return empty('songs','Your music starts here','Choose songs from this device. They stay in this browser.',importBtn());
  const a=songs(),name=h.title||'My Library';
  return `<section id="hero" class="${esc(h.background||'night')}" ${h.image?'style="--image:url(/api/studio/banner?v='+encodeURIComponent(h.image)+')"':''}>
- <div class="heroInfo">${showHome('label')?'<div class="eyebrow">'+icon('wave',18)+esc(h.label||'Your collection')+'</div>':''}
+ <div class="heroInfo">${showHome('label')?'<div class="eyebrow">'+brandMark(18)+esc(h.label||'Your collection')+'</div>':''}
  <button class="heroTitle" ${attr('nav','songs')}>${esc(name)}</button>
   ${showHome('stats')?'<div class="meta">'+lengthText(a)+'</div>':''}
  ${showHome('play')||showHome('shuffle')?'<div class="actions">'+(showHome('play')?pill('mixplay','play','Play','','white'):'')+(showHome('shuffle')?pill('mixshuffle','shuffle','Shuffle','','glass'):'')+'</div>':''}</div>
@@ -85,6 +87,7 @@ function row(s,i,compact=false){
  ${compact?'':`<button class="album" ${attr('album',entityKey(s,'album'))}>${esc(s.album)}</button>`}${downloadButton(s)}${heart(s.id)}<span class="time">${time(s.duration)}</span>${btn('more','more','More options for '+s.name,s.id)}</div>`
 }
 function picks(){
+ if(globalThis.sonaDiscovery?.ranked().length)return sonaDiscovery.ranked();
  const likes=valid([...p.fav,...p.history.slice(0,8)]),score=s=>(Number(!!s.file)*3+likes.filter(x=>x.artist===s.artist).length*3+Number(fav(s.id))*2+(p.count[s.id]||0)*.3);
  return songs().map((s,i)=>({s,n:score(s)+((i+4)%9)/9})).sort((a,b)=>b.n-a.n).map(x=>x.s)
 }
@@ -132,7 +135,7 @@ function endMovie(play){
 let studioHome={};
 function curated(){
  const notice=studioHome.announcement|| (studioHome.maintenance?'Music library maintenance in progress.':'');
- return (notice?'<div class="studioNotice" role="status">'+esc(notice)+'</div>':'')+(studioHome.sections||[]).map(({type,title,ids},i)=>{
+ return (notice?'<div class="studioNotice" role="status">'+esc(notice)+'</div>':'')+(showHome('curated')?studioHome.sections||[]:[]).map(({type,title,ids},i)=>{
   const key=type==='artists'?'artist':type==='albums'?'album':'';
   if(key==='artist'){
    const idx=artistIndex(),pins=[...new Set(ids.map(idx.resolve))].filter(id=>idx.links.get(id)?.tracks.some(t=>t.shared));
@@ -148,21 +151,32 @@ function tracking(){try{return !p.incognito&& navigator.doNotTrack!=='1'&&localS
 globalThis.sonaEvent=(event,t,seconds)=>{
  try{
   if(!t?.shared||!tracking())return;
+  globalThis.sonaDiscovery?.event(event,t,seconds);
   let listener=localStorage.getItem('sonaListener');
   if(!listener)localStorage.setItem('sonaListener',listener=crypto.randomUUID());
   fetch('/api/studio/listen',{method:'POST',credentials:'omit',keepalive:true,headers:{'content-type':'application/json','x-sona-edit':'1'},body:JSON.stringify({id:t.id,event,listener,seconds})}).catch(()=>{})
  }catch{}
 };
 function home(){
+ const hour=new Date().getHours(), greeting=showHome('greeting')?'<div class="homeGreeting"><h1>'+ (hour<12?'Good morning':hour<17?'Good afternoon':'Good evening') +', '+esc(p.name||'Listener')+'</h1></div>':'';
  const edit=canEditHome?'<a class="pill homeEdit" href="/admin#homepage">'+icon('edit',16)+'Edit homepage</a>':'';
  const a=songs();
- if(!a.length)return edit+curated()+hero()+(globalThis.plus?.buttons()||'');
+ if(!a.length)return greeting+edit+curated()+empty('songs','Your music starts here','Import music or browse the catalogue.',importBtn()+pill('nav','shared','Sona Music','shared'));
  const recent=valid(p.history);
  const picksByOwner=shared.filter(s=>s.featured),rail=picksByOwner.length?picksByOwner:shared;
- return edit+hero()+(globalThis.plus?.homePlus()||'')+curated()+(showHome('videos')?videoStrip():'')+(showHome('featured')&&rail.length?section(picksByOwner.length?'Featured on Sona':'Sona Music','shared')+'<div class="grid rail">'+rail.slice(0,8).map(s=>card(s)).join('')+'</div>':'')+ (showHome('added')?section('Recently Added','added')+`<div class="grid rail">${a.slice(0,8).map(s=>card(s)).join('')}</div>`:'')+
- (showHome('recent')&&recent.length?section('Recently Played','recent')+`<div class="twocol">${recent.slice(0,6).map((s,i)=>row(s,i,true)).join('')}</div>`:'')+
- (showHome('picks')?section('Quick Picks','picks')+`<div class="twocol">${picks().slice(0,6).map((s,i)=>row(s,i,true)).join('')}</div>`:'')+
- (showHome('playlists')?section('Playlists','playlists')+playlistGrid(lists()):'')
+ const phone=globalThis.mobileSona?.enabled();
+ const sections={
+  madeForYou:()=>globalThis.plus?.homePlus()||'',
+  curated,
+  videos:()=>videoStrip(),
+  featured:()=>rail.length?section(picksByOwner.length?'Featured on Sona':'Sona Music','shared')+'<div class="grid rail">'+rail.slice(0,8).map(s=>card(s)).join('')+'</div>':'',
+  added:()=>section('Recently Added','added')+'<div class="grid rail">'+a.slice(0,8).map(s=>card(s)).join('')+'</div>',
+  recent:()=>recent.length?section('Recently Played','recent')+'<div class="twocol">'+recent.slice(0,6).map((s,i)=>row(s,i,true)).join('')+'</div>':'',
+  picks:()=>section('Quick Picks','picks')+'<div class="twocol">'+picks().slice(0,6).map((s,i)=>row(s,i,true)).join('')+'</div>',
+  playlists:()=>section('Playlists','playlists')+playlistGrid(lists())
+ };
+ const defaults=Object.keys(sections),order=[...new Set([...(Array.isArray(studioHome.hero?.order)?studioHome.hero.order:[]),...defaults].filter(k=>defaults.includes(k)))];
+ return greeting+(phone?mobileSona.home()+edit:edit+(globalThis.sonaDiscovery?.home()||''))+order.filter(k=>k==='curated'||showHome(k)).map(k=>sections[k]()).join('')
 }
 function playlistGrid(ls){
  return ls.length?`<div class="grid">${ls.map(l=>card({...listArt(l),name:l.name},'playlist',l.id,count(valid(l.ids).length)+(l.public?' · Public':''))).join('')}</div>`:empty('playlists','No playlists yet','Create a playlist to keep your favorite songs together.')
@@ -196,31 +210,23 @@ function applyAdminPlaylists(items=[]){
  p.lists=[...incoming,...p.lists];
 }
 const entityKey=(s,key)=>s[key+'Id']||s[key];
-// Keep release credits intact. Each person indexes the same catalog track.
+// Primary artist pages only; secondary performer credits remain on each track.
 let indexed,artistsIndex;
 function artistIndex(){
  if(indexed===catalog)return artistsIndex;
  const people=new Map(),links=new Map(),bySong=new Map(),aliases=new Map();
- const tracks=songs().map(s=>[s,credits(s.artist)]);
- for(const [s,names] of tracks){
-  if(names.length!==1||!s.artistId)continue;
-  const k=artistKey(names[0]);
-  if(people.has(k)&&people.get(k).artist!==s.artist)continue;
-  if(!people.has(k))people.set(k,s);
-  links.set(s.artistId,{name:names[0],source:s,tracks:[]})
+ const tracks=songs().map(s=>[s,s.primaryArtist||credits(s.artist||'')[0]]).filter(([,name])=>name);
+ for(const [s,name] of tracks){
+  if(credits(s.artist||'').length!==1||!s.artistId)continue;
+  const key=artistKey(name);if(!people.has(key))people.set(key,s);
+  links.set(s.artistId,{name,source:s,tracks:[]})
  }
- for(const [s,names] of tracks){
-  const ids=[];
-  for(const name of names){
-   const k=artistKey(name),solo=people.get(k);
-   const id=(names.length===1&&links.has(s.artistId)&&s.artistId)||solo?.artistId||'credit:'+k;
-   if(!links.has(id))links.set(id,{name,source:{},tracks:[]});
-   links.get(id).tracks.push(s);ids.push(id);
-   aliases.set('credit:'+k,solo?.artistId||id)
-  }
-  bySong.set(s.id,ids);
-  if(s.artistId)aliases.set(s.artistId,ids[0]);
-  aliases.set(s.artist,ids[0])
+ for(const [s,name] of tracks){
+  const key=artistKey(name),source=people.get(key),solo=credits(s.artist||'').length===1;
+  const id=solo&&links.has(s.artistId)?s.artistId:source?.artistId||'credit:'+key;
+  if(!links.has(id))links.set(id,{name,source:{...s,portrait:'',banner:'',bio:''},tracks:[]});
+  links.get(id).tracks.push(s);bySong.set(s.id,[id]);
+  aliases.set('credit:'+key,source?.artistId||id);if(s.artistId&&!links.has(s.artistId))aliases.set(s.artistId,id);aliases.set(s.artist,id)
  }
  const resolve=id=>links.has(id)?id:aliases.get(id)||id;
  indexed=catalog;
@@ -231,10 +237,11 @@ const follows=id=>(p.followed||[]).some(x=>artistIndex().resolve(x)===id);
 function profile(a,tools){
  const index=artistIndex(),id=index.resolve(detail),person=index.links.get(id),artist={...person.source,artist:person.name};
  const portrait=artist.portrait,banner=artist.banner||portrait;
- const albums=new Map(),singles=[];
+ const albums=new Map(),singles=[],other=new Map();
  for(const song of a){
-  if(!song.albumId&&['Singles','Unknown album',''].includes(song.album))singles.push(song);
-  else albums.set(entityKey(song,'album'),song);
+  if(!song.albumId||song.releaseType==='single')singles.push(song);
+  else if(song.releaseType==='album')albums.set(entityKey(song,'album'),song);
+  else other.set(entityKey(song,'album'),song);
  }
  const ranked=[...a].sort((x,y)=>Number(!!y.featured)-Number(!!x.featured)||(p.count[y.id]||0)-(p.count[x.id]||0));
  visible=ranked;
@@ -249,7 +256,8 @@ function profile(a,tools){
  (ranked.length>5?'<details class="moreTracks"><summary>More songs ('+(ranked.length-5)+')</summary>'+rows(ranked.slice(5))+'</details>':'')+
  (albums.size?section('Albums')+'<div class="grid rail">'+[...albums].map(([key,s])=>card({...s,name:s.album},'album',key,s.released||'Album')).join('')+'</div>':'')+
  (singles.length?section('Singles')+'<div class="grid rail">'+singles.map(s=>card(s)).join('')+'</div>':'')+
- videoStrip(null,a)+(artist.bio?section('About the artist')+'<p class="artistBio">'+esc(artist.bio)+'</p>':'');
+ (other.size?section('Other releases')+'<div class="grid rail">'+[...other].map(([key,s])=>card({...s,name:s.album},'album',key,s.releaseType==='unknown'?'Release type under review':s.releaseType)).join('')+'</div>':'')+
+ videoStrip(null,a)+(artist.artworkCredit?'<p>Artist portrait: '+esc(artist.artworkCredit.credit)+' · '+esc(artist.artworkCredit.license)+' · <a href="'+esc(artist.artworkCredit.source)+'" target="_blank" rel="noopener noreferrer">Wikimedia Commons source</a></p>':'')+(artist.bio?section('About the artist')+'<p class="artistBio">'+esc(artist.bio)+'</p>':'');
 }
 function searchArtists(q){
  const needle=artistKey(q),rank=n=>n===needle?0:n.startsWith(needle)?1:2;
@@ -273,7 +281,8 @@ function group(key,q=''){
    groups.set(id,[first,...person.tracks.slice(1)])
   }
  }else for(const s of songs()){
-  if(!s[key].toLowerCase().includes(q))continue;
+  if(key==='album'&&!s.albumId)continue;
+  if(!s[key]?.toLowerCase().includes(q))continue;
   const id=entityKey(s,key);
   if(!groups.has(id))groups.set(id,[]);
   groups.get(id).push(s);
@@ -285,7 +294,7 @@ function group(key,q=''){
  }).join('')+'</div>';
  let entries=[...groups].sort((a,b)=>a[1][0][key].localeCompare(b[1][0][key]));
  if(page==='artists'){
-  const size=id=>new Set(artistIndex().links.get(id).tracks.map(t=>t.albumId).filter(Boolean)).size;
+  const size=id=>new Set(artistIndex().links.get(id).tracks.filter(t=>t.releaseType==='album').map(t=>t.albumId).filter(Boolean)).size;
   if(artistSort==='reverse')entries.reverse();
   if(artistSort==='tracks')entries.sort((a,b)=>b[1].length-a[1].length);
   if(artistSort==='albums')entries.sort((a,b)=>size(b[0])-size(a[0]));
@@ -301,10 +310,19 @@ function group(key,q=''){
 function importEntries(l){
  return l.entries.map(e=>get(e.id)?row(get(e.id),e.pos):'<div class="selectRow">'+textBlock({name:e.title},e.status)+btn('removeEntry','x','Remove pending track',e.pos)+'</div>').join('')+pill('removeImport','trash','Remove imported playlist',l.id)
 }
-function collection(){
+let musicStatus='loading';
+globalThis.genreUpdated=()=>{if(page==='shared'&&!detail&&!panel&&!document.querySelector('dialog[open]')&&!document.activeElement?.closest('.genreGrid'))render()};
+function collection(view=page){
+ const page=view;
  let a=songs(),pre='',post='',l,showSort=false;
  if(page==='shared'){
- post=videoStrip();a=shared;
+ const map=sonaGenres.groups([...shared,...local]);
+ const notice=musicStatus==='ready'?'':'<p role="status">'+(musicStatus==='loading'?'Loading music…':'Catalogue unavailable. Showing saved music. Retrying automatically.')+'</p>';
+ if(!detail&&map.get('All Songs').length){visible=map.get('All Songs');return notice+(globalThis.genreJobs?.notice([...shared,...local])||'')+sonaGenres.grid(map)+'<p>Genre metadata from iTunes Search and <a href="https://musicbrainz.org/" target="_blank" rel="noopener noreferrer">MusicBrainz</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA</a></p>'+videoStrip()}
+ a=map.get(detail)||[];
+ if(detail){context=detail;$('h1').textContent=detail}
+ if(!a.length&&musicStatus!=='ready')return notice+pill('nav','downloads','Downloads','downloads');
+ if(detail&&!a.length)return empty('songs','No matching songs','Choose another genre.',pill('nav','shared','Browse genres','shared'));
  if(!a.length)return empty('songs','Sona Music','Published songs will appear here.',owner?'<a class="pill accent" href="/admin">Manage music</a>':'');
  }
  if(page==='favorites')a=valid(p.fav);
@@ -364,20 +382,20 @@ function render(){
  switch(page){
  case 'home':html=home();break;
  case 'downloads':html=downloadsPage();break;
- case 'library':html=plus.buttons()+requestButtons()+spotifyBtn()+`<div class="libnav">${['shared','favorites','recent','songs','artists','albums'].map(k=>nav(k,false)).join('')}</div>`+(songs().length?section('Recently Added','added')+`<div class="grid">${songs().slice(0,8).map(s=>card(s)).join('')}</div>`:importBtn());break;
+ case 'library':html=window.sonaLibrary.render();break;
  case 'playlists':html=`<div class="listhead">${spotifyBtn()} ${newBtn()}</div>`+playlistGrid(lists());break;
  case 'artists':html=artistBrowser();break;
  case 'albums':html=group(page.slice(0,-1))||empty(page,'No music yet','Start by importing your music.',importBtn());break;
  default:html=(page==='search'?requestButtons():'')+collection()
  }
- $('#view').innerHTML=html;sync()
+ $('#view').innerHTML=html;sync();globalThis.sonaDiscovery?.mount();globalThis.mobileSona?.mount();globalThis.sonaLibrary?.mount()
 }
 function go(to,id='',push=true){
  if(push&&!(to===page&&detail===id))trail.push([page,detail,searchText,$('#main').scrollTop]);
  if(to!=='search')searchText='';
  if(to!=='search')$('#search').blur();
  $('#search').value=searchText;page=to;detail=id;$('#main').scrollTop=0;
- closePanel();collapse();render();
+ closeMenu();closePanel();collapse();render();
  if(to==='search')$('#search').focus()
 }
 function back(){
@@ -423,10 +441,12 @@ function volumeUI(){
 function paintTime(t,d){
  if(!$('#expanded').hidden)paintPeek(t);
  const f=d?t/d:0;
+ $('#dock').style.setProperty('--played',f*360+'deg');
  all('.elapsed').forEach(e=>e.textContent=time(t));all('.duration').forEach(e=>e.textContent=time(d));
  all('[data-input="seek"]').forEach(e=>{e.value=f*1000;e.style.setProperty('--pct',f*100+'%');e.setAttribute('aria-valuetext',time(t)+' of '+time(d))});
  if(panel==='lyrics'){
  const ls=timedNodes,i=activeTimestamp(ls,t);
+ ls[i]?.querySelectorAll('[data-word]').forEach(w=>w.classList.toggle('sung',+w.dataset.word<=t));
  if(i!==lyricIndex){ls[lyricIndex]?.classList.remove('current');lyricIndex=i;ls[i]?.classList.add('current');ls[i]?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
  }
 }
@@ -490,16 +510,17 @@ function lyricsHTML(){
  const published=s.shared&&publicText.get(s.id);
  const pending=s.lyricVersion&&published?.version!==s.lyricVersion;
  const txt=published?.lyrics||p.lyrics[s.id]||s.lyrics||fetchedLyrics.get(s.id)||'',timed=[];
+ const offset=Number(txt.match(/\[offset:([+-]?\d+)\]/i)?.[1]||0)/1000;
  for(const line of txt.split(/\r?\n/)){
  const re=/\[(\d+):(\d+(?:\.\d+)?)\]/g,content=line.replace(re,'').trim();
- for(const match of line.matchAll(re))if(content)timed.push([Number(match[1])*60+Number(match[2]),content]);
+ for(const match of line.matchAll(re))if(content)timed.push([Math.max(0,Number(match[1])*60+Number(match[2])-offset),content]);
  }
  lyricIndex=-2;
  return `<div class="panelSong">${art(s)}${textBlock(s)}${s.shared&&published?.lyrics&&!owner?'':btn('editLyrics','edit',s.shared&&owner?'Edit shared lyrics':'Edit personal lyrics',s.id)}</div>`+
  (pending?'<p role="status" data-loading-lyrics>Loading shared lyrics…</p>':published?.lyrics?'<p>Shared lyrics</p>':(s.shared&&owner&&p.lyrics[s.id]?pill('editLyrics','lyrics','Publish device lyrics',s.id,'accent'):'')+
  pill('fetchLyrics','lyrics','Fetch online lyrics',s.id)+(lyricStatus.has(s.id)?'<p role="status">'+esc(lyricStatus.get(s.id))+'</p>':''))+
  (txt?pill('plus2','lyrics','Text size','font')+pill('plus2','favorites','Save current line','line'):'')+
- (pending?'':timed.length?timed.sort((a,b)=>a[0]-b[0]).map(([t,l])=>`<button class="lyr" ${attr('line',t)}>${esc(l)}</button>`).join(''):txt?`<div class="lyr current">${esc(txt)}</div>`:empty('lyrics','No lyrics yet','Add plain text or a timed LRC file.',pill('editLyrics','plus','Add Lyrics',s.id)))
+ (pending?'':timed.length?timed.sort((a,b)=>a[0]-b[0]).map(([t,l])=>`<button class="lyr" ${attr('line',t)}>${esc(l).replace(/&lt;(\d+):(\d+(?:\.\d+)?)&gt;([^&]*)/g,(_,m,x,w)=>'<span data-word="'+(Number(m)*60+Number(x)-offset)+'">'+w+'</span>')}</button>`).join(''):txt?`<div class="lyr current">${esc(txt)}</div>`:empty('lyrics','No lyrics yet','Add plain text or a timed LRC file.',pill('editLyrics','plus','Add Lyrics',s.id)+(s.shared?pill('requestText','lyrics','Request Lyrics',s.id):'')))
 }
 const preset={Flat:[0,0,0,0,0],'Bass boost':[6,3,0,0,1],Vocal:[-2,1,4,2,-1],Bright:[0,-1,0,3,5],Rock:[4,2,-1,2,4]};
 function eqHTML(){
@@ -509,7 +530,7 @@ function eqHTML(){
  <p>Overlap the end of one song with the start of the next.</p>`
 }
 function settingsHTML(){
- return plus.buttons()+requestButtons()+`<button class="setting" data-act="privacy">Share playback statistics<span>${tracking()?'On':'Off'}</span></button>${owner?'<a class="setting accountLink" href="/admin">Manage music <span>Admin library</span></a>':''}${window.sonaAppearance?.accountLinks()||''}<button class="setting" data-act="rename">Display name<span>${esc(p.name)}${icon('edit',17)}</span></button>
+ return plus.buttons()+requestButtons()+`<button class="setting" data-act="privacy">Share playback statistics<span>${tracking()?'On':'Off'}</span></button>${owner?'<a class="setting accountLink" href="/admin">Manage music <span>Admin library</span></a>':''}<div id="deviceAccountLinks">${window.sonaAppearance?.accountLinks()||'<p role="status">Checking sign-in…</p>'}</div><button class="setting" data-act="rename">Display name<span>${esc(p.name)}${icon('edit',17)}</span></button>
  ${window.sonaAppearance?.canEdit()?`<button class="setting" data-act="appearance">Appearance<span>Theme & layout${icon("right",17)}</span></button>`:''}
 
  <button class="setting" data-act="eq">Equalizer & crossfade${icon('right')}</button>
@@ -518,7 +539,7 @@ function settingsHTML(){
  <b>${count(local.length)} imported · ${(local.reduce((n,s)=>n+s.file.size,0)/1048576).toFixed(1)} MB</b>
  <p>Local audio stays in this browser. Use Cloud library to sync playlists of published songs. Clearing site data removes these copies. Keep your original files.</p>
  ${importBtn()}
- <div class="label">Home screen</div>${installPrompt?pill('install','plus','Install Sona'):'<p>Open Sona in Chrome on Android or Safari on iPhone. Use the browser menu or Share menu and select Add to Home Screen if available.</p>'}
+ <div class="label">Discovery</div><button class="setting" type="button" data-discovery="settings">Personalized recommendations and privacy</button><div class="label">Home screen</div>${installPrompt?pill('install','plus','Install Sona'):'<p>Open Sona in Chrome on Android or Safari on iPhone. Use the browser menu or Share menu and select Add to Home Screen if available.</p>'}
  <p class="keys">Space plays or pauses. Use the left and right keys to seek, and / to search.</p>`
 }
 function refreshTimer(){
@@ -532,6 +553,7 @@ function showPanel(which){
  if(which==='lyrics'&&now())el.insertAdjacentHTML('beforeend','<div class="lyricsControls">'+timeline()+transport()+'</div>');
  el.hidden=$('#shade').hidden=false;el.setAttribute('aria-label',names[which]);el.focus({preventScroll:true});el.scrollTop=0;
  refreshTimer();sync();paintTime(player.audio.currentTime,player.duration());
+ if(which==='settings')window.sonaDevice?.refresh();
  if(which==='lyrics'&&now()){
   const s=now();
   if(s.shared&&publicText.get(s.id)?.version!==s.lyricVersion){
@@ -548,9 +570,12 @@ function showPanel(which){
  if(which==='queue')el.querySelector('.qrow.active')?.scrollIntoView({block:'center'})
 }
 function menuItem(a,i,t,v,cls=''){return `<button class="${cls}" ${attr(a,v)}>${icon(i,18)}${esc(t)}</button>`}
+document.addEventListener('keydown',e=>{if(e.key!=='Tab'||$('#menu').hidden)return;const a=[...$('#menu').querySelectorAll('button:not(:disabled)')];const first=a[0],last=a.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}});
+addEventListener('popstate',()=>{if(!$('#menu').hidden)closeMenu()});
 function pop(b,html){
  const el=$('#menu'),r=b.getBoundingClientRect();
- el.innerHTML=html;el.hidden=$('#shield').hidden=false;
+ menuTrigger=b;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Song options');
+ el.innerHTML='<button data-act="closemenu" aria-label="Close song options">Close</button>'+html;el.hidden=$('#shield').hidden=false;
  el.style.left=Math.max(12,Math.min(innerWidth-el.offsetWidth-12,r.right-el.offsetWidth))+'px';
  el.style.top=Math.max(12,Math.min(innerHeight-el.offsetHeight-12,r.bottom+4))+'px';
  el.querySelector('button')?.focus({preventScroll:true})
@@ -656,6 +681,7 @@ function onClick(e){
  case 'listen':endMovie(true);break;
  case 'closeMovie':endMovie(false);break;
  case 'spotify':window.sonaSpotify.open();break;
+ case 'genre':go('shared',v);break;
  case 'nav':go(v);break;
  case 'back':back();break;
  case 'artist':case 'album':case 'playlist':go(a,v);break;
@@ -669,7 +695,8 @@ function onClick(e){
  let arr=visible;
  if(page==='home'&&b.closest('.twocol'))arr=b.closest('.twocol').previousElementSibling.textContent.includes('Quick Picks')?picks():valid(p.history);
  if(page==='search'&&!searchText)arr=valid(p.history);
- const q=ids(arr);if(q.includes(v))player.start(q,q.indexOf(v),page==='home'?'Library':context);else player.start([v]);break
+ if(page==='library'&&b.closest('#libraryRecent'))arr=valid(p.history);
+ const q=ids(arr);if(q.includes(v))player.start(q,q.indexOf(v),b.closest('#libraryRecent')?'Recently Listened':page==='home'?'Library':context);else player.start([v]);break
  }
  case 'all':case 'random':player.start(ids(visible),0,context,a==='random');break;
  case 'prev':player.prev();break;
@@ -699,6 +726,8 @@ function onClick(e){
  case 'rename':modal('Display name',field('name','Your name',p.name,32),'Save',d=>{p.name=d.get('name').trim();showPanel('settings')});break;
  case 'closepanel':closePanel();break;
  case 'cancel':$('#dialog').close();break;
+ case 'requestText':
+ b.disabled=true;fetch('/api/music/lyric-studio',{method:'POST',headers:{'x-sona-edit':'1','Content-Type':'application/json'},body:JSON.stringify({op:'request',id:v})}).then(async r=>{if(!r.ok)throw Error((await r.json()).error);b.textContent='Requested';toast('Request sent to Lyrics Studio')}).catch(e=>{b.disabled=false;toast(e.message)});break;
  case 'fetchLyrics':lyricStatus.set(v,'Looking up lyrics…');showPanel('lyrics');window.sonaPrepareLyrics(s,true);break;
  case 'saveOffline':plus.action('single|'+v);break;
  case 'removeOffline':
@@ -749,7 +778,7 @@ function init(){
   clearTimeout(searchWait);$('#artistResults').setAttribute('aria-busy','true');
   searchWait=setTimeout(()=>{const node=$('#artistResults');if(node){node.innerHTML=artistResults();node.removeAttribute('aria-busy')}},130)
  });
- all('.brand').forEach(b=>b.innerHTML=`<button data-act="nav" data-val="home">${icon('wave',32)}Sona</button>`);
+ all('.brand').forEach(b=>b.innerHTML=`<button data-act="nav" data-val="home">${brandMark(32)}Sona</button>`);
  $('#heading button').innerHTML=icon('left',22);
  $('#searchBox').insertAdjacentHTML('afterbegin',icon('search',18));
  $('#import').innerHTML=icon('plus',19)+'<span>Import Music</span>';$('#import').title='Import Music';
@@ -793,15 +822,19 @@ function init(){
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
  addEventListener('resize',closeMenu);
  async function syncMusic(){
+  const previous=musicStatus;
   try{
    const r=await fetch('/api/music',{cache:'no-store',signal:AbortSignal.timeout(8000)});
    if(!r.ok)throw Error();
    const data=await r.json();
    data.songs=[...data.songs,...offlineTracks.filter(s=>!data.songs.some(t=>t.id===s.id))];
-   const revised=JSON.stringify(studioHome)!==JSON.stringify(data.studio||{});studioHome=data.studio||{};
+   musicStatus='ready';
+   const revised=previous!==musicStatus||JSON.stringify(studioHome)!==JSON.stringify(data.studio||{});studioHome=data.studio||{};
    const changed=revised||canEditHome!==!!data.canEditHome||owner!==data.admin||JSON.stringify(shared)!==JSON.stringify(data.songs)||JSON.stringify(p.lists.filter(x=>x.admin))!==JSON.stringify(data.playlists||[]);
    canEditHome=!!data.canEditHome;owner=data.admin;shared=data.songs;applyAdminPlaylists(data.playlists);return changed
   }catch{
+   musicStatus='error';
+   if(page==='shared'&&previous!==musicStatus)render();
    // A temporary refresh failure must not remove the playing track or queue.
    const missing=offlineTracks.filter(t=>!shared.some(s=>s.id===t.id));
    if(missing.length){shared=[...shared,...missing];return true}
@@ -824,6 +857,7 @@ function init(){
  window.addEventListener('online',refreshMusic);
  window.addEventListener('pageshow',e=>{if(e.persisted)refreshMusic()});
  setInterval(refreshMusic,60000);
+ globalThis.genreJobs?.start(()=>shared,()=>{if(page==='shared'&&!detail&&!panel&&!document.querySelector('dialog[open]')&&!document.activeElement?.closest('.genreGrid'))render()});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
 init();

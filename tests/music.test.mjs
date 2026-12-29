@@ -261,7 +261,8 @@ test('requests isolate users, deduplicate, retain positions and resolve after pu
 });
 test('review overlay preserves original credits and refuses stale edits',async()=>{
  const {call,add,env}=setup();
- const parent=await add({kind:'artist',name:'Singer/Cast'});
+ const parent=await add({kind:'artist',name:'Singer'});
+ await env.DB.prepare('UPDATE music SET name=? WHERE id=?').bind('Singer/Cast',parent).run();
  const albumId=await add({kind:'album',parent,name:'Album'});
  const song=await add({kind:'song',parent,name:'Track',duration:123,rights:'yes',publishNow:'yes',audio:new File([audio],'a.mp3')});
  const post=(version,user='owner')=>app.fetch(new Request('https://sona.test/api/studio/intelligence',{method:'POST',headers:{origin:'https://sona.test','x-sona-edit':'1','oai-authenticated-user-id':user,'oai-authenticated-user-email':user+'@example.invalid'},body:JSON.stringify({song,albumId,artist:'Singer',aliases:'Singer A',version,reset:version===1})}),env);
@@ -314,4 +315,25 @@ test('Chrome to WebView linking is single-use, scoped, persistent and revocable'
   if(user==='owner')await post('revoke',user);else await post('logout','','',cookie);
   assert.equal((await read()).status,401)
  }
+});
+test('server-rendered browser link page verifies identity and never shows a code to anonymous visitors',async()=>{
+ const {call,env}=setup();
+ const visitor=await call('/link-app?returned=1');
+ assert.equal(visitor.status,200);assert.match(await visitor.text(),/could not verify your browser session/);
+ const status=await (await call('/api/device')).json();assert.equal(status.signedIn,false);assert.equal(status.canIssue,false);
+ const header={'oai-authenticated-user-id':'stable-user'};
+ const signed=await call('/link-app','',null,header);
+ const html=await signed.text();assert.match(html,/Account verified/);assert.match(html,/Generate one-time code/);
+ assert.equal(signed.headers.get('cache-control'),'no-store');
+ const session=await (await call('/api/device','',null,header)).json();
+ assert.equal(session.signedIn,true);assert.equal(session.canIssue,true);
+ const post=(action,h={},code='',cookie='')=>app.fetch(new Request('https://sona.test/api/device',{method:'POST',headers:{origin:'https://sona.test','x-sona-edit':'1',cookie,...h},body:JSON.stringify({action,code})}),env);
+ assert.equal((await post('issue')).status,401);
+ const issued=await post('issue',header);assert.equal(issued.status,200);const {code}=await issued.json();assert.match(code,/^[a-f0-9]{24}$/);
+ const redeemed=await post('redeem',{},code);assert.equal(redeemed.status,200);
+ const cookie=redeemed.headers.get('set-cookie').split(';')[0];assert.match(redeemed.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Strict/);
+ assert.equal((await post('redeem',{},code)).status,403);
+ assert.equal((await call('/admin','',null,{cookie})).status,403);
+ const direct=await (await call('/api/plus','',null,header)).json();
+ const linked=await (await call('/api/plus','',null,{cookie})).json();assert.equal(direct.uid,linked.uid);
 });

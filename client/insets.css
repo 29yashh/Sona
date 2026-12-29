@@ -24,8 +24,8 @@
  body.adminSafe #pages>button{min-width:0;align-items:center;justify-content:center;margin:0;white-space:normal}
 }
 @media(max-width:760px){
- #main,#dock,#tabs,#panel[data-view=settings]{max-width:var(--sona-visible,100%);box-sizing:border-box}
- #main,#tabs,#panel[data-view=settings]{inset-inline:0;width:var(--sona-visible,100%)}
+ #main,#dock,#tabs,#panel[data-view=settings]{max-width:100%;box-sizing:border-box}
+ #main,#tabs,#panel[data-view=settings]{inset-inline:0;width:100%}
  #main{overflow-x:hidden}
  #top,#view{width:100%;min-width:0;padding-inline:var(--gutter)}
  #view .homeEdit{align-items:center;justify-content:center;gap:6px;min-height:42px;margin:6px auto 14px}
@@ -35,9 +35,25 @@
  #panel .plusBar,#view .plusBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  :is(#panel,#view) .plusBar .pill{min-width:0;height:auto;min-height:44px;padding:8px 4px;white-space:normal;justify-content:center}
  #tabs .navitem{min-width:0}
- :root[data-sona-edge]:not([data-side=right]) #tabs{padding-bottom:var(--safe-bottom)}
+ /* The floating navigation already sits above --safe-bottom via --foot in mobile.css. */
 }
 @media(max-width:420px){
  #top.isHome #import span{display:none}
  #top.isHome #import{width:40px;height:40px;padding:0;justify-content:center}
+}
+/* Central stacking and reserved space for every appearance preset. */
+:root{--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px)}
+#top{min-width:0}#view>*{max-width:100%}#view img{max-width:100%}
+#menu{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);overscroll-behavior:contain}
+#sonaRefresh{position:fixed!important;top:calc(var(--safe-top) + 80px)!important;left:auto!important;right:calc(12px + var(--safe-right))!important;max-width:min(360px,calc(100vw - 24px));z-index:36!important}
+:root[data-sona-edge] #sonaRefresh{top:calc(var(--safe-top) + 80px)!important}
+@media(max-width:760px){
+ #top,#view{padding-left:max(var(--gutter),var(--safe-left));padding-right:max(var(--gutter),var(--safe-right))}
+ #main{bottom:calc(var(--tabs) + var(--base) + 20px)}
+ #dock,:root[data-bar=floating] #dock{inset:auto 10px calc(var(--tabs) + 8px);width:calc(100% - 20px);height:calc(var(--base) - 4px);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 30px var(--shadow);overflow:hidden}
+ :root[data-side=right] #main{bottom:calc(var(--base) + var(--safe-bottom) + 20px)}
+ :root[data-side=right] #dock{bottom:calc(var(--safe-bottom) + 8px)}
+ #menu{inset:auto max(8px,var(--safe-right)) max(8px,var(--safe-bottom)) max(8px,var(--safe-left))!important;width:auto;max-width:none;max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 36px);border-radius:24px;padding:14px 8px;z-index:42}
+ #menu button{min-height:46px;height:auto;padding:12px;font-size:1rem}#shield{z-index:41;background:#0008;backdrop-filter:blur(3px)}
+ .row,.rowSong,.info,.grid>*{min-width:0}.row .info{overflow:hidden}
 }

@@ -16,6 +16,11 @@ export function local(){
  db.exec(readFileSync('drizzle/0011_intelligence.sql','utf8'));
  db.exec(readFileSync('drizzle/0012_plus.sql','utf8'));
  db.exec(readFileSync('drizzle/0013_devices.sql','utf8'));
+ db.exec(readFileSync('drizzle/0014_lyrics_studio.sql','utf8'));
+ db.exec(readFileSync('drizzle/0015_discovery.sql','utf8'));
+ db.exec(readFileSync('drizzle/0016_genre_cache.sql','utf8'));
+ db.exec(readFileSync('drizzle/0017_genre_results.sql','utf8'));
+ db.exec(readFileSync('drizzle/0018_google_login.sql','utf8'));
  const objects=new Map();
  return {
   DB:{prepare(sql){

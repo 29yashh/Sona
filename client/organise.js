@@ -183,7 +183,7 @@
  }
  function songForm(t){
   const f=fields(t,'save');
-  for(const k of ['name','parent','genre','released','trackNo'])f.set(k,t[k]||'');
+  for(const k of ['name','parent','genre','released','trackNo','creditText'])f.set(k,t[k]||'');
   if(t.featured)f.set('featured','yes');
   return f
  }
@@ -219,15 +219,16 @@
     try{
      if(existing&&cache.find(x=>x.id===t.id)?.revision!==t.revision)throw Error('Song changed. Scan again.');
      if(p.focusId&&(!cache.some(x=>x.id===p.focusId&&x.name===artist.value)||t.custom||t.artist&&t.artist!==p.focusId||t.album))throw Error('Artist or release changed. Scan again.');
-     const a=p.focusId||await resolve('artist',artist.value.trim());
+     const rawCredit=artist.value.trim(),primary=globalThis.SonaIntelligence?.primary?.(rawCredit)||rawCredit;
+     const a=p.focusId||await resolve('artist',primary);
      const b=album.value.trim()?await resolve('album',album.value.trim(),a):'';
      const artwork=p.art?.checked?p.cover:null;
-     const changes={genre:p.inputs.genre.value.trim().slice(0,60),name:name.value.trim(),trackNo:number(trackNo.value)};
+     const changes={creditText:rawCredit,genre:p.inputs.genre.value.trim().slice(0,60),name:name.value.trim(),trackNo:number(trackNo.value)};
      if(existing){
       const f=songForm({...t,...changes,parent:b||a});
       if(artwork){f.set('cover',artwork,'cover.jpg');await compressArt(f)}
       const result=await api(f);
-      undo.songs.push({id:t.id,revision:result.revision,name:t.name,parent:t.parent,trackNo:t.trackNo,genre:t.genre,released:t.released,featured:t.featured,remove:!!artwork});persist()
+      undo.songs.push({id:t.id,revision:result.revision,name:t.name,parent:t.parent,creditText:t.creditText,trackNo:t.trackNo,genre:t.genre,released:t.released,featured:t.featured,remove:!!artwork});persist()
      }else{
       batchUndo.push({t,original:{genre:t.genre,name:t.name,artist:t.artist,album:t.album,trackNo:t.trackNo,custom:t.custom,artwork:t.artwork}});
       Object.assign(t,changes,{error:"",artist:a,album:b,custom:true,artwork:artwork||t.artwork})

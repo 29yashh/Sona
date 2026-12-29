@@ -1,0 +1,37 @@
+name: Publish Sona 1.3 test APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-sona-1.3.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: sona-v1-3-test-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download verified Android build
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sona-release"
+          gh run download 52299411401 --name Sona-test-APK --dir "$RUNNER_TEMP/sona-release"
+          cd "$RUNNER_TEMP/sona-release"
+          echo 'c97b6dda1c11fe21a5683b0888b6e3c0ca7a2e311c330848369af9b85e81f2c1  app-debug.apk' | sha256sum -c -
+          mv app-debug.apk Sona-v1.3-test.apk
+      - name: Publish test APK as a pre-release
+        run: |
+          set -euo pipefail
+          if gh release view v1.3-test >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite its assets.'
+            exit 0
+          fi
+          gh release create v1.3-test "$RUNNER_TEMP/sona-release/Sona-v1.3-test.apk" --target 6838cc4af7958adf7663a2f23e2006c2103e9737 --title 'Sona Android 1.3 (test)' --prerelease --notes 'Built from the verified Android 1.3 source. Includes new app branding and native online background queue / media controls. Build and automated tests passed; physical device testing remains. Debug/test signing: may not update older installations. Do not uninstall an existing app to bypass a signing mismatch.'

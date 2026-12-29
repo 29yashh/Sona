@@ -58,7 +58,7 @@ const player=(()=>{
  if(!s){try{ms.metadata=null}catch{}return}
  const fields={title:s.name||'Sona',artist:s.artist||'',album:s.album||''};
  try{
- const src=new URL(s.art||'art/icon-512.png',location.href).href;
+ const src=new URL(s.art||'art/sona-badge.png?v=54',location.href).href;
  ms.metadata=new MediaMetadata({...fields,artwork:[{src}]})
  }catch{try{ms.metadata=new MediaMetadata(fields)}catch{}}
  }
@@ -132,7 +132,7 @@ const player=(()=>{
  d.onplaying=()=>{if(d!==a||!now())return;window.sonaSpotify?.pause();
  const id=now().id;
  window.sonaPrepareLyrics?.(now());
- if(!marked&&!p.incognito){window.sonaEvent?.('play',now());marked=true;p.history=[id,...p.history.filter(x=>x!==id)].slice(0,300);p.count[id]=(p.count[id]||0)+1;save()}
+ if(!marked&&!p.incognito){window.sonaEvent?.('play',now());marked=true;p.history=[id,...p.history.filter(x=>x!==id)].slice(0,300);p.count[id]=(p.count[id]||0)+1;save();window.sonaLibrary?.updateRecent()}
  info();sync()};
  d.onpause=()=>{if(d===a&&a.paused){p.elapsed=a.currentTime;save();info();sync()}};
  let seconds=0,lastTime=0,lastSong;

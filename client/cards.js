@@ -65,7 +65,7 @@ function wrapCard(ctx,text,width){
  }
  return result
 }
-function paintCard(canvas,s,img,quote,tone,style){
+function paintCard(canvas,s,img,quote,tone,style,mark=null){
  const c=canvas.getContext('2d'),w=720,h=1280;
  c.imageSmoothingQuality='high';
  const gradient=(x,y,a,b,stops)=>{
@@ -111,7 +111,7 @@ function paintCard(canvas,s,img,quote,tone,style){
   c.fillStyle='rgba(255,255,255,'+alpha+')';c.fillText(str,x,y)
  }
  function brand(x,y){
-  [10,18,26,14,20].forEach((v,i)=>rect(x+i*5.5,y-v/2,3.7,v,2,'white'));
+  if(mark)c.drawImage(mark,x,y-15,30,30);
   label('Sona',x+33,y+7,21,112)
  }
  function panel(x,y,width,height){
@@ -160,7 +160,7 @@ async function shareCard(s,lyrics=false){
  dlg.showModal();dlg.onclose=()=>{if(!dlg.open)dlg.replaceChildren()};
  const canvas=dlg.querySelector('canvas'),status=dlg.querySelector('small'),send=$('#sendCard'),saveBtn=$('#saveCard'),choices=$('#choices');
  const tabs=all('.cardTabs button'),styles=all('.cardStyles button');
- let style=lyrics?1:0,mode=lyrics,lines=[],selected=new Set(),file,revision=0,img=null;
+ let style=lyrics?1:0,mode=lyrics,lines=[],selected=new Set(),file,revision=0,img=null,mark=null;
  const live=()=>canvas.isConnected&&dlg.open;
  let tone=getComputedStyle(document.documentElement).getPropertyValue('--song-tone').trim()||'#473475';
  $('#dismissCard').onclick=()=>dlg.close();
@@ -171,7 +171,7 @@ async function shareCard(s,lyrics=false){
   $('#chooseLines').hidden=!mode;
   const quote=mode?[...selected].sort((a,b)=>a-b).map(i=>lines[i].body).join('\n'):'';
   if(mode&&lines.length&&!quote){status.textContent='Select at least one line.';canvas.getContext('2d').clearRect(0,0,720,1280);return}
-  const fits=paintCard(canvas,s,img,quote,tone,style);
+  const fits=paintCard(canvas,s,img,quote,tone,style,mark);
   if(mode&&!quote){status.textContent=lines.length?'Select at least one line.':'No lyrics available yet. Open Lyrics to add or fetch them.';return}
   if(!fits){status.textContent='Choose fewer lines to fit the card.';return}
   status.textContent='Preparing image…';
@@ -207,6 +207,7 @@ async function shareCard(s,lyrics=false){
  canvas.ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y)){changeMode(dx<0)}};
  draw();
  document.fonts?.ready.then(()=>{if(live())draw()});
+ const badge=new Image();badge.onload=()=>{if(live()){mark=badge;draw()}};badge.src="/art/sona-mark.png?v=54";
  if(s.art){
   const cover=new Image();cover.crossOrigin='anonymous';cover.onload=()=>{if(live()){img=cover;
     try{

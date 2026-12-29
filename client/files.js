@@ -42,7 +42,18 @@ function id3(d,m){
  if(key){m[key]=dec(b.subarray(1,2000),enc);continue}
  const past=s=>{if(b[0]===1||b[0]===2){while(s+1<b.length&&(b[s]||b[s+1]))s+=2;return s+2}return b.indexOf(0,s)+1||b.length};
  if((tag==='APIC'||tag==='PIC')&&!m.cover)m.cover=pic(b.subarray(past(tag==='PIC'?5:b.indexOf(0,1)+2)));
- if(tag==='USLT'||tag==='ULT')m.lyrics=dec(b.subarray(past(4),150000),enc);
+ if((tag==='SYLT'||tag==='SLT')&&b[4]===2){
+ let start=past(6),out=[]
+ while(start<b.length&&out.length<3000){
+  const end=past(start)
+  if(end+4>b.length)break
+  const value=dec(b.subarray(start,end-(b[0]===1||b[0]===2?2:1)),enc),ms=u(b,end)
+  if(value)out.push('['+String(Math.floor(ms/60000)).padStart(2,'0')+':'+(ms%60000/1000).toFixed(3).padStart(6,'0')+']'+value)
+  start=end+4
+ }
+ if(out.length)m.lyrics=out.join('\n')
+ }
+ if(!m.lyrics&&(tag==='USLT'||tag==='ULT'))m.lyrics=dec(b.subarray(past(4),150000),enc);
  }
 }
 function mp4(d,m,start=0,end=d.length,depth=0){

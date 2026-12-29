@@ -1,0 +1,49 @@
+.libraryPage{width:100%;min-width:0;max-width:1100px;margin-inline:auto}
+.libraryCategories,.librarySources{display:flex;align-items:center;gap:8px}
+.libraryCategories{overflow-x:auto;scrollbar-width:none;padding:4px 2px 12px;margin-bottom:8px}
+.libraryChip{min-height:44px;padding:9px 18px;border-radius:15px;background:var(--field);font-weight:700;font-size:.94rem;white-space:nowrap;border:1px solid transparent;flex:none}
+.libraryChip[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,var(--surface));border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--fg)}
+.librarySources{padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:19px;margin-bottom:14px}
+.librarySources .libraryChip{flex:1;min-width:0;border-radius:14px;background:transparent;padding:8px 6px}
+.librarySources .libraryChip[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 23%,var(--surface))}
+.libraryShortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.libraryShortcut{display:flex;justify-content:flex-start;align-items:center;text-align:left;gap:10px;min-height:60px;padding:10px;border:1px solid var(--line);border-radius:17px;background:var(--surface);color:var(--fg);font-weight:700;font-size:.91rem;min-width:0;overflow-wrap:anywhere}
+.libraryGlyph{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:12px;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+.libraryTools{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 20px}
+.libraryTools .pill{font-size:.8rem;padding-inline:12px}
+.libraryPlaylistToolbar{display:grid;gap:10px;margin:16px 0}
+.librarySearch{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 13px;color:var(--sub);border:1px solid var(--line);background:var(--surface);border-radius:15px}
+.librarySearch input{width:100%;min-width:0;min-height:46px;font-size:16px}
+.librarySort{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.librarySort select,.libraryLayout{height:44px;background:var(--field);border-radius:12px;padding:0 12px;color:var(--fg)}
+.librarySort select{min-width:0;max-width:48%;font-size:.86rem}
+.librarySort .pill{margin-left:auto;padding:0 11px;font-size:.82rem}
+.libraryLayout{width:44px;flex:none}
+.libraryPlaylistGrid,.libraryPage .libraryRecentGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+.libraryMessage{padding:18px 0;color:var(--sub);font-size:.9rem;line-height:1.5}
+.libraryMessage .pill{margin-top:12px}
+.librarySpotifyCard{min-width:0}
+.librarySpotifyCard button{display:grid;justify-items:start;width:100%;text-align:left;gap:8px}
+.librarySpotifyCard .cover{width:100%;height:auto;aspect-ratio:1;border-radius:12px;object-fit:cover}
+.librarySpotifyCard span:not(.cover){min-width:0;width:100%;display:grid;gap:2px}
+.librarySpotifyCard b,.librarySpotifyCard small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.librarySpotifyCard a{font-size:.78rem;color:var(--sub);display:inline-block;margin-top:3px}
+.libraryPlaylistGrid.libraryList{grid-template-columns:1fr;gap:10px}
+.libraryList .card{display:flex;align-items:center;gap:12px}
+.libraryList .cardArt{width:64px;flex:none}
+.libraryList .caption{flex:1;min-width:0}
+.libraryList .librarySpotifyCard button{display:flex;gap:12px;align-items:center}
+.libraryList .librarySpotifyCard .cover{width:64px;flex:none}
+#libraryRecent{margin-top:26px}
+@media(min-width:740px){
+ .libraryShortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .libraryPlaylistGrid:not(.libraryList),.libraryPage .libraryRecentGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+ .libraryPlaylistToolbar{grid-template-columns:minmax(180px,1fr) auto;align-items:center}
+ .librarySort select{max-width:unset}
+}
+@media(max-width:360px){
+ .libraryShortcut{gap:6px;padding:8px;font-size:.82rem}
+ .libraryGlyph{width:30px;height:30px}
+ .libraryChip{font-size:.85rem;padding-inline:13px}
+ .librarySources .libraryChip{font-size:.8rem}
+}

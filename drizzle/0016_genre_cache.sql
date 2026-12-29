@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS genre_cache (
+ key TEXT PRIMARY KEY, body TEXT NOT NULL, expires INTEGER NOT NULL
+);

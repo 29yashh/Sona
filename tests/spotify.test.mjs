@@ -29,7 +29,7 @@ function setup(){
  const run=()=>vm.runInNewContext(source,env);
  const click=async(sp,i=0)=>{dialog.onclick({target:{closest:()=>({dataset:{sp,i}})}});await flush()};
  run();env.window.sonaSpotify.open();
- return {node,store,requests,loc,run,click};
+ return {node,store,requests,loc,run,click,env};
 }
 test('mismatched sign-in is rejected before token exchange',async()=>{
  const t=setup();t.loc.hash='#spotify?code=a&state=fake';t.run();await flush();
@@ -45,6 +45,8 @@ test('PKCE login, paging, tracks, device playback, queue, catalog and disconnect
  const body=t.requests[0][1].body;
  assert.equal(body.has('client_secret'),false);
  assert.equal(Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body.get('code_verifier')))).toString('base64url'),q.get('code_challenge'));
+ const results=await t.env.window.sonaSpotify.libraryPlaylists();
+ assert.equal(results.length,1);assert.equal(results[0].name,'Second');assert.equal(results[0].count,null);
  const list=t.node('.spList');
  assert.match(list.innerHTML,/First.*Second/);
  await t.click('pick');assert.match(list.innerHTML,/Example song/);

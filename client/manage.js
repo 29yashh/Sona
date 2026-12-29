@@ -52,7 +52,7 @@ function render(t={}){
  const song=kind==='song';
  form.innerHTML=`<h2>${editing?'Edit':song?'Upload':'New'} ${kind}</h2>
  ${kind!=='artist'&&!options.length?'<p>Create an artist first, then add an album or upload a single.</p><button type="button" data-tab="artist">Create artist</button>':''}
- ${song&&!editing?'<label>Audio file<input type="file" name="audio" accept=".mp3,.m4a,.flac,.wav" required></label><small>MP3, M4A, FLAC or WAV · up to 32 MB</small><label><input type="checkbox" name="autoLookup"> Look up and share lyrics after upload</label>':''}
+ ${song&&!editing?'<label>Audio file<input type="file" name="audio" accept=".mp3,.m4a,.flac,.wav" required></label><small>MP3, M4A, FLAC or WAV · up to 32 MB</small><label><input type="checkbox" name="autoLookup"> Read embedded lyrics for review after upload</label>':''}
  <label>${song?'Song title':'Name'}<input name="name" required maxlength="140" value="${esc(t.name)}"></label>
  ${kind==='artist'?`<label>Profile picture<input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
  <small>${t.cover?'Photo saved. ':''}Use a square photo for the circular crop.</small>
@@ -62,8 +62,9 @@ function render(t={}){
  <small>Profiles appear when at least one song is published.</small>`:''}
  ${kind!=='artist'?`<label>${song?'Album or artist for a single':'Artist'}<select name="parent" required><option value="">Choose…</option>${options.map(x=>'<option value="'+x.id+'" '+(x.id===t.parent?'selected':'')+'>'+(x.kind==='album'?'Album · '+esc(x.name)+' / '+esc(find(x.parent)?.name):'Artist · '+esc(x.name))+'</option>').join('')}</select></label>
  <label>Cover image (optional)<input type="file" name="cover" accept="image/jpeg,image/webp,image/png"></label>
- ${song?'<label>Track number<input name="trackNo" min="1" max="9999" type="number" value="'+(t.trackNo||'')+'"></label><label>Genre<input name="genre" maxlength="60" value="'+esc(t.genre)+'"></label>':'<label>Release date<input name="released" type="date" value="'+esc(t.released)+'"></label>'}
+ ${song?'<label>Performer credits (primary first)<input name="creditText" maxlength="400" value="'+esc(t.creditText)+'"></label><label>Track number<input name="trackNo" min="1" max="9999" type="number" value="'+(t.trackNo||'')+'"></label><label>Genre<input name="genre" maxlength="60" value="'+esc(t.genre)+'"></label>':'<label>Release date<input name="released" type="date" value="'+esc(t.released)+'"></label>'}
  <label><input type="checkbox" name="featured" value="yes" ${t.featured?'checked':''}> Feature on Home</label>`:''}
+ ${kind==='album'?'<label>Release type<select name="releaseType">'+['unknown','album','single','ep','soundtrack','compilation','live','deluxe','remaster'].map(x=>'<option value="'+x+'" '+(x===(t.releaseType||'unknown')?'selected':'')+'>'+x+'</option>').join('')+'</select></label>':''}
  <div class="actions"><button type="submit" class="primary">${editing?'Save changes':song?'Save draft':'Create '+kind}</button>${editing?'<button type="button" data-tab="'+kind+'">Cancel</button>':''}</div>
  ${song?'<small>Only published songs are available to listeners. Album artwork is used when a song has no cover.</small>':''}`;
  if(!editing)form.insertAdjacentHTML('beforeend','<button type="button" id="closeNew">Cancel</button>');
@@ -301,13 +302,11 @@ function uploadProgress(f,r){
   x.onerror=x.ontimeout=()=>reject(Error('Connection lost. Retry upload.'));x.send(f)
  })
 }
-async function lookupNew(id,r,f){
- try{
-  const lyrics=await window.sonaLyrics.prepare({id,name:r.name,artist:find(r.artist)?.name,album:find(r.album)?.name||'Singles',duration:Number(f.get('duration'))},true);
-  if(!lyrics)return ' · No lyrics match';
-  await window.sharedLyrics.saveMissing(id,lyrics);return ' · Lyrics saved'
- }catch{return ' · Lyrics unavailable'}
+function lookupNew(id,r,f){
+ window.readEmbedded(id,f.get('audio')).catch(e=>msg(e.message))
+ return ' · Lyrics queued'
 }
+
 async function uploadBatch(publish,only=null){
  if($('#albumFields').hidden===false){msg('Create the album or cancel the new album first.');return}
  const queue=pending.filter(r=>!r.saved&&(!only||only.has(r)));
@@ -338,6 +337,7 @@ async function uploadBatch(publish,only=null){
     }
     const f=fields(null,'save');
     f.set('kind','song');f.set('name',r.name.trim());f.set('parent',r.album||r.artist);
+    if(r.creditText)f.set('creditText',r.creditText);
     if(r.trackNo)f.set('trackNo',r.trackNo);
     if(r.artwork){f.set('cover',r.artwork,'cover.jpg');await compressArt(f)}
     f.set('audio',r.file);f.set('duration',await duration(r.file));
@@ -345,7 +345,7 @@ async function uploadBatch(publish,only=null){
     if(r.genre)f.set('genre',r.genre);
     const result=window.XMLHttpRequest?await uploadProgress(f,r):await api(f);
     if(hash)known.set(hash,r.name);
-    r.file=null;r.saved=publish?'Published':'Draft saved';saved++;if(result?.id&&$('#autoLyrics').checked)r.saved+=await lookupNew(result.id,r,f);
+    r.file=null;r.saved=publish?'Published':'Draft saved';saved++;if(result?.id&&$('#autoLyrics').checked)r.saved+=lookupNew(result.id,r,f);
    }catch(e){
     if(e.message?.startsWith('Duplicate audio')){
      r.saved='Skipped · '+e.message;r.file=null;duplicates++
@@ -363,36 +363,4 @@ $('#drafts').onclick=()=>run(()=>uploadBatch(false));
 $('#publishAll').onclick=()=>run(()=>uploadBatch(true));
 window.addEventListener('DOMContentLoaded',()=>run(refresh))
 
-let stopLyrics=false;
-$('#cancelFetch').onclick=()=>{stopLyrics=true};
-$('#fetchAll').onclick=()=>run(async()=>{
- const queue=all.filter(t=>t.kind==='song');
- if(!confirm('Search LRCLIB for '+queue.length+' songs and save matches for all listeners? Only song details are sent. Existing shared lyrics are skipped.'))return;
- const stop=$('#cancelFetch'),status=$('#lookupStatus'),results=$('#lookupResults');
- stopLyrics=false;stop.hidden=false;stop.disabled=false;results.replaceChildren();
- let saved=0,skipped=0,missed=0;
- try{
-  for(const t of queue){
-   if(stopLyrics)break;
-   const parent=find(t.parent),album=parent?.kind==='album'?parent:null;
-   const artist=album?find(album.parent):parent;
-   const s={...t,artist:artist?.name||'',album:album?.name||'Singles'};
-   const name=window.sonaLyrics.title(s);
-   status.textContent=(1+saved+skipped+missed)+' / '+queue.length+' · '+name;
-   try{
-    const current=await window.sharedLyrics.read(t.id);
-    if(current.version){skipped++;continue}
-    const lyrics=await window.sonaLyrics.prepare(s,true);
-    if(!lyrics)throw Error(window.sonaLyrics.error(s)||'No match');
-    await window.sharedLyrics.saveMissing(t.id,lyrics);saved++;
-   }catch(e){
-    missed++;
-    const line=document.createElement('small');line.textContent=name+' · '+e.message;results.append(line);
-    if(/Too many requests|Offline/.test(e.message))break
-   }
-  }
- }finally{
-  stop.hidden=true;
-  status.textContent=saved+' saved · '+skipped+' already shared · '+missed+' unresolved · '+(queue.length-saved-skipped-missed)+' remaining'
- }
-});
+$('#fetchAll').onclick=()=>window.openLyricStudio('missing');

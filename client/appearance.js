@@ -12,7 +12,7 @@ const palettes={
 };
 const fonts={inter:['Inter','Inter, system-ui, sans-serif'],system:['System','system-ui, sans-serif'],manrope:['Manrope','Manrope, sans-serif'],lora:['Lora','Lora, Georgia, serif'],mono:['Monospace','ui-monospace, monospace']};
 const fields={bg:'Background',surface:'Sidebar & panels',fg:'Text',button:'Buttons',accent:'Accents'};
-const factory=()=>({mode:'dark',dark:'midnight',light:'white',colors:{dark:{},light:{}},size:16,font:'inter',radius:12,spacing:100,sidebar:'left',cards:'grid',bar:'classic',image:'',opacity:35,blur:3});
+const factory=()=>({mode:'dark',dark:'midnight',light:'white',colors:{dark:{},light:{}},size:16,font:'inter',radius:12,spacing:100,sidebar:'left',cards:'grid',bar:'classic',mobileBars:'standard',mobileNav:'label',image:'',opacity:35,blur:3});
 const initial=()=>({revision:0,theme:null,saved:[]});
 let state={admin:false,signedIn:false,personal:initial(),site:initial()},status='pending',scope='personal',draft,record,follow=true,saving=false,dirty=false,loadTask,imageJob=0,confirmScope='',wasOpen=false;
 const staged=new Map(),clone=x=>JSON.parse(JSON.stringify(x));
@@ -45,7 +45,7 @@ function imageURL(id){
 function apply(t){
  const c=colors(t),m=mode(t),isBlack=c.bg==='#000000'&&c.surface==='#000000';
  const wall=imageURL(t.image);
- root.dataset.theme=m;root.dataset.side=t.sidebar;root.dataset.cards=t.cards;root.dataset.bar=t.bar;root.dataset.wall=wall?'yes':'no';
+ root.dataset.theme=m;root.dataset.side=t.sidebar;root.dataset.cards=t.cards;root.dataset.bar=t.bar;root.dataset.mobileBars=t.mobileBars||'standard';root.dataset.mobileNav=t.mobileNav||'label';root.dataset.wall=wall?'yes':'no';
  const style={
  bg:c.bg,side:c.surface,fg:c.fg,soft:blend(c.surface,c.fg,.84),sub:muted(c.bg,c.fg),button:c.button,accent:c.accent,
  surface:isBlack?'#080808':blend(c.surface,c.fg,.047),field:blend(c.surface,c.fg,.075),dock:(isBlack?'#000000':blend(c.surface,c.fg,.017))+'f7',
@@ -100,11 +100,12 @@ function open(){
  dlg.showModal();begin('personal');q('#looktitle')?.focus({preventScroll:true})
 }
 const button=(a,t,v='',cls='',more='')=>`<button type="button" data-op="${a}" data-value="${esc(v)}" class="${cls}" ${more}>${t}</button>`;
-const group=(name,title,options)=>`<fieldset><legend>${title}</legend><div class="segments">${Object.entries(options).map(([v,t])=>button('choice',t,v,'','data-key="'+name+'" aria-pressed="'+(draft[name]===v)+'"')).join('')}</div></fieldset>`;
+const group=(name,title,options)=>`<fieldset><legend>${title}</legend><div class="segments">${Object.entries(options).map(([v,t])=>button('choice',t,v,'','data-key="'+name+'" aria-pressed="'+((draft[name]??factory()[name])===v)+'"')).join('')}</div></fieldset>`;
 const slider=(key,caption,min,max,step=1,unit='px')=>`<label class="tSlider"><span>${caption}</span><output>${draft[key]}${unit}</output><input type="range" data-k="${key}" data-unit="${unit}" aria-label="${caption}" min="${min}" max="${max}" step="${step}" value="${draft[key]}" style="--pct:${(draft[key]-min)*100/(max-min)}%"></label>`;
 function dots(c){return `<span class="swatch" aria-hidden="true">${[c.bg,c.fg,c.button,c.accent].map(x=>`<i style="background:${x}"></i>`).join('')}</span>`}
 function smallPreview(){
- return `<div class="mini" aria-hidden="true"><div class="previewSide">${icon('wave',16)}<i></i><i></i><i></i></div><div class="previewMain"><div><b>Home</b><span>+ Import</span></div><div class="sampleCards">${['night-sm','dawn-sm','deep-sm'].map((v,i)=>`<div><img alt="" src="art/${v}.webp"><b>${['Songs','Albums','Artists'][i]}</b></div>`).join('')}</div></div><div class="previewBar">${icon('prev',11)}${icon('play',13)}${icon('next',11)}<i></i></div></div>`
+ if(phone.matches)return `<div class="mini miniPhone" aria-hidden="true"><div class="miniPhoneTop"><b>${brandMark(14)} Sona</b>${icon('recent',13)}${icon('settings',13)}</div><div class="miniPhoneContent"><b>Good evening, Listener</b><div class="miniMoods"><span>Feel good</span><span>Romance</span><span>Relax</span></div><div class="miniCover"><img src="art/night-sm.webp" alt=""><b>Discover music</b></div><div class="sampleCards">${['dawn-sm','deep-sm','night-sm'].map(v=>'<div><img src="art/'+v+'.webp" alt=""></div>').join('')}</div></div><div class="miniFloatPlayer"><img src="art/night-sm.webp" alt=""><b>Now playing</b>${icon('prev',11)}${icon('play',13)}${icon('next',11)}</div><div class="miniFloatNav"><b>${icon('home',14)}<span>Home</span></b>${icon('songs',14)}${icon('search',14)}${icon('playlists',14)}${icon('more',14)}</div></div>`;
+ return `<div class="mini" aria-hidden="true"><div class="previewSide">${brandMark(16)}<i></i><i></i><i></i></div><div class="previewMain"><div><b>Home</b><span>+ Import</span></div><div class="sampleCards">${['night-sm','dawn-sm','deep-sm'].map((v,i)=>`<div><img alt="" src="art/${v}.webp"><b>${['Songs','Albums','Artists'][i]}</b></div>`).join('')}</div></div><div class="previewBar">${icon('prev',11)}${icon('play',13)}${icon('next',11)}<i></i></div></div>`
 }
 function draw(keep=false){
  const prev=keep?q('.editScroll')?.scrollTop||0:0;
@@ -125,7 +126,8 @@ function draw(keep=false){
  <div id="contrast" role="status" aria-live="polite"></div></section>
  <section><h3>Typography & shape</h3><label class="fontPick">Font<select id="fontChoice">${Object.entries(fonts).map(([key,[name]])=>`<option value="${key}" ${key===draft.font?'selected':''}>${name}</option>`).join('')}</select></label>
  ${slider('size','Font size',14,21)+slider('radius','Rounded corners',0,26)+slider('spacing','Spacing',75,130,5,'%')}</section>
- <section><h3>Layout</h3>${group('sidebar',phone.matches?'Navigation on phones':'Sidebar',phone.matches?{left:'Bottom',compact:'Icons',right:'Top'}:{left:'Left',compact:'Icons',right:'Right'})+group('cards','Song cards',{grid:'Grid',small:'Compact',list:'List'})+group('bar','Music player bar',{classic:'Classic',compact:'Compact',floating:'Floating'})}</section>
+ <section><h3>Mobile layout</h3>${group('mobileBars','Floating navigation &amp; player width',{standard:'Standard',wide:'Wide'})+group('mobileNav','Navigation labels',{label:'Active tab label',icons:'Icons only'})}<p class="edNote">Both bars stay fixed and centered. These options apply only on phones.</p></section>
+ <section><h3>Desktop layout &amp; song cards</h3>${group('sidebar','Desktop sidebar',{left:'Left',compact:'Icons',right:'Right'})+group('cards','Song cards',{grid:'Grid',small:'Compact',list:'List'})+group('bar','Desktop player bar',{classic:'Classic',compact:'Compact',floating:'Floating'})}</section>
  <section><h3>Background image</h3><div class="wallOpts">${['','night','dawn','deep'].map((key,i)=>button('wall',key?'<img alt="" src="art/'+key+'-sm.webp">':'None',key,'','aria-label="'+['No image','Night drive','Sunrise','Ocean'][i]+'" aria-pressed="'+(draft.image===key)+'"')).join('')}</div>
  <div class="imageControl"><span id="wallThumb" hidden></span><label class="upload">${icon('plus',16)}Choose image<input id="wallFile" type="file" accept="image/jpeg,image/png,image/webp"></label>${draft.image?button('wall','Remove'):''}</div>
  <p class="edNote">JPEG, PNG or WebP up to 15 MB. ${mine?'The image syncs to your account on save.':'The active background will be visible to site visitors.'}</p>

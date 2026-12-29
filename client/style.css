@@ -331,6 +331,8 @@ textarea{resize:vertical;min-height:170px}
 #dialog .formBody>.pill{margin:5px 3px}
 .detail .actions{flex-wrap:wrap}
 #panel .lyr{font-size:var(--lineSize,1.55rem)}
+.lyr.current [data-word]:not(.sung){opacity:.58}
+.lyr{overflow-wrap:anywhere;line-height:1.5}
 .savedMusic{background:linear-gradient(125deg,var(--tint),var(--surface));padding:18px;border-radius:18px;margin-bottom:16px;border:1px solid var(--line)}
 .savedMusic p{margin:0 0 12px;font-weight:700}
 .savedMusic .actions{flex-wrap:wrap;gap:9px;margin:8px 0 0}
@@ -345,3 +347,9 @@ textarea{resize:vertical;min-height:170px}
 }
 
 
+
+/* Brand mark is separate from functional music and navigation icons. */
+.sonaMark{object-fit:contain;flex:none;vertical-align:middle}
+.brand .sonaMark{width:32px;height:32px}
+@media(max-width:760px){#top .brand .sonaMark{width:24px;height:24px}#top .brand button{gap:5px}}
+@media(max-width:355px){#top .brand .sonaMark{width:20px;height:20px}}

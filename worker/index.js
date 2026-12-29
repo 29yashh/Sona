@@ -1,3 +1,9 @@
+import {googleAuth,configured as googleConfigured} from './google-auth.js';
+import {lookup} from './genre.js';
+import {results as genreResults,progress as genreProgress,step as genreStep,control as genreControl} from './genre-job.js';
+import {artworkApi} from './artwork.js';
+import {discovery,recordingCredits,releaseType,releaseTypes} from './discovery.js';
+import {studio as lyricStudio} from './lyrics.js';
 import {session,authApi,sameOrigin,authHeaders} from './admin-auth.js';
 // The Sites dispatcher authenticates each visitor. Never accept a user or role from the body.
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
@@ -28,7 +34,9 @@ function validate(t){
   font:choose(t.font,['inter','system','manrope','lora','mono']),
   size:number(t.size,14,21),radius:number(t.radius,0,26),spacing:number(t.spacing,75,130),
   sidebar:choose(t.sidebar,['left','compact','right']),cards:choose(t.cards,['grid','small','list']),
-  bar:choose(t.bar,['classic','compact','floating']),image:t.image,
+  bar:choose(t.bar,['classic','compact','floating']),
+  ...(t.mobileBars===undefined?{}:{mobileBars:choose(t.mobileBars,['standard','wide'])}),
+  ...(t.mobileNav===undefined?{}:{mobileNav:choose(t.mobileNav,['label','icons'])}),image:t.image,
   opacity:number(t.opacity,0,100),blur:number(t.blur,0,32)
  }
 }
@@ -53,12 +61,12 @@ async function describe(request,env){
  if(!id&&!account){
   const token=deviceToken(request);
   if(token){
-   const row=await env.DB.prepare('SELECT uid,owner FROM sona_devices WHERE digest=? AND pending=0 AND expires>unixepoch()').bind(await deviceHash(token)).first();
-   if(row)return {mine:row.uid,admin:!!row.owner,owner:!!row.owner,platformOwner:false,account:null,linked:true}
+   const row=await env.DB.prepare('SELECT uid,owner,kind FROM sona_devices WHERE digest=? AND pending=0 AND expires>unixepoch()').bind(await deviceHash(token)).first();
+   if(row)return {mine:row.uid,admin:!!row.owner,owner:!!row.owner,platformOwner:false,account:null,linked:row.kind!=='google',google:row.kind==='google'}
   }
  }
  const owner=platformOwner||account?.role==='owner';
- return {mine:id&&email?'user:'+id:account?'admin:'+account.username:null,admin:!!(owner||account),owner:!!owner,platformOwner,account}
+ return {mine:id?'user:'+id:account?'admin:'+account.username:null,admin:!!(owner||account),owner:!!owner,platformOwner,platformIdentity:!!id,account}
 }
 async function read(db,scope){
  const row=scope&&await db.prepare('SELECT revision, value FROM appearance WHERE scope = ?').bind(scope).first();
@@ -111,10 +119,10 @@ async function save(request,env,scope,site,existing){
  }
 }
 async function api(request,env,path){
- const {mine,admin,owner,account,linked}=await describe(request,env);
+ const {mine,admin,owner,account,linked,google}=await describe(request,env);
  if(path==='/api/appearance'&&request.method==='GET'){
   const [site,personal]=await Promise.all([read(env.DB,'site'),read(env.DB,admin?mine:null)]);
-  return json({signedIn:!!mine,linked:!!linked,admin,personal,site:admin?site:{...site,saved:[]}})
+  return json({signedIn:!!mine,linked:!!linked,google:!!google,googleAvailable:googleConfigured(env),admin,personal,site:admin?site:{...site,saved:[]}})
  }
  const image=/^\/api\/appearance\/(personal|site)\/([a-f0-9-]+)$/.exec(path);
  if(image&&request.method==='GET'&&uuid.test(image[2])){
@@ -141,6 +149,31 @@ async function api(request,env,path){
 export default {
  async fetch(request,env){
   const path=new URL(request.url).pathname;
+  if(path==='/auth/google'||path.startsWith('/auth/google/')){try{return await googleAuth(request,env,path,await describe(request,env))}catch{return new Response('Sign-in unavailable. Return to Sona and try again.',{status:503,headers:{...headers,'Referrer-Policy':'no-referrer'}})}}
+  if(path==='/api/genre/job'){
+   try{
+    const user=await describe(request,env),admin=user.admin&&user.account?.role!=='analyst';
+    if(request.method==='GET'){if(!admin)return json({},403);return json(await genreProgress(env.DB,await genreCatalogue(env)))}
+    if(request.method!=='POST'||!sameOrigin(request)||Number(request.headers.get('content-length'))>1000)return json({},403);
+    const {action}=await request.json();
+    if(action==='step'){
+     const lock=await env.DB.prepare('SELECT paused,until_ms FROM genre_job WHERE id=1').bind().first();
+     if(lock?.paused||lock?.until_ms>Date.now())return json({status:'busy or paused',wait:lock?.paused?60000:Math.min(60000,Math.max(3500,lock.until_ms-Date.now()))});
+     return json(await genreStep(env.DB,await genreCatalogue(env),audioDigest))
+    }
+    if(!admin||!['pause','resume','retry'].includes(action))return json({},403);
+    await genreControl(env.DB,action);return json(await genreProgress(env.DB,await genreCatalogue(env)))
+   }catch(e){return json({error:'Genre job unavailable',wait:60000},503)}
+  }
+  if(path==='/api/genre'){
+   if(request.method!=='POST'||!sameOrigin(request)||Number(request.headers.get('content-length'))>3000)return json({},403);
+   try{return await lookup(request,env.DB,audioDigest,json)}catch{return json({wait:60000},503)}
+  }
+  if(path==='/api/discovery'){try{return await discovery({req:request,env,user:await describe(request,env),hash:audioDigest,fail,json,sameOrigin,librarySQL,liveSQL})}catch(e){return json({error:e.status?e.message:'Recommendations unavailable.'},e.status||500)}}
+  if(path==='/link-app'&&request.method==='GET'){
+   try{return linkPage(await describe(request,env),new URL(request.url).searchParams.has('returned'))}
+   catch{return new Response('Sona could not check your account. Please reload this page.',{status:503,headers:authHeaders})}
+  }
   if(path==='/api/device'){try{return await device(request,env)}catch(e){return json({error:e.status?e.message:'Device link unavailable.'},e.status||400)}}
   if(path==='/api/plus'){try{return await plus(request,env)}catch(e){return json({error:e.status?e.message:'Unable to complete action.'},e.status||400)}}
   if(path==='/api/requests'){try{return await requestDesk(request,env)}catch(e){return json({error:e.status?e.message:'Request failed.'},e.status||400)}}
@@ -175,7 +208,7 @@ export default {
    try{
     const user=await describe(request,env);
     const res=await music(request,env,path,user);
-    if(res.ok&&user.admin&&['POST','PUT','DELETE'].includes(request.method))await audit(env,user,decodeURIComponent(res.headers.get('X-Sona-Action')||'')||request.method+' '+path).catch(()=>{});
+    if(path!=='/api/music/lyric-studio'&&res.ok&&user.admin&&['POST','PUT','DELETE'].includes(request.method))await audit(env,user,decodeURIComponent(res.headers.get('X-Sona-Action')||'')||request.method+' '+path).catch(()=>{});
     return res
    }catch(e){return json({error:e.status?e.message:'Music library unavailable. Please retry.'},e.status||500)}
   }
@@ -198,12 +231,26 @@ const librarySQL=`SELECT t.*, l.version lyricVersion, COALESCE(a.name,p.name) ar
  CASE WHEN p.kind='album' THEN p.name ELSE 'Singles' END album,
  COALESCE(NULLIF(t.cover,''),p.cover) image,
  COALESCE(NULLIF(t.artworkBytes,0),p.artworkBytes) imageSize,
- p.featured albumFeatured,p.released albumDate
+ p.featured albumFeatured,p.released albumDate,p.releaseType
  FROM music t LEFT JOIN song_lyrics l ON t.id=l.song_id JOIN music p ON t.parent=p.id LEFT JOIN music a ON p.parent=a.id
  WHERE t.kind='song'`;
 async function audioDigest(bytes){
  const hash=await crypto.subtle.digest('SHA-256',bytes);
  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+}
+async function genreCatalogue(env){
+ const query=(sql,...args)=>env.DB.prepare(sql).bind(...args);
+  const {results}=await query(librarySQL+' AND '+liveSQL+' ORDER BY t.rowid DESC').all();
+  const reviews=new Map((await query('SELECT song,body FROM credit_reviews c WHERE version=(SELECT MAX(version) FROM credit_reviews WHERE song=c.song)').all()).results.map(r=>[r.song,JSON.parse(r.body)]));
+  const releases=new Map((await query("SELECT m.id albumId,m.name album,m.released albumDate,m.releaseType FROM music m JOIN music p ON p.id=m.parent WHERE m.kind='album' AND m.trashed=0 AND p.trashed=0").all()).results.map(t=>[t.albumId,t]));
+  for(const t of results){
+   const r=reviews.get(t.id);t.primaryArtist=recordingCredits(t.artist).primary;if(t.creditText)t.artist=t.creditText;if(!r)continue;
+   if(r.artist&&r.artist!==t.artist){t.primaryArtist=recordingCredits(r.artist).primary;t.artist=r.artist;t.artistId='';t.portrait=t.backdrop=t.bio=''}
+   const a=releases.get(r.albumId);
+   if(a){t.albumId=a.albumId;t.album=a.album;t.albumDate=a.albumDate;t.releaseType=a.releaseType}
+   t.aliases=r.aliases||[]
+  }
+ return results
 }
 async function music(req,env,path,user){
  const {admin,mine,account,owner}=user;
@@ -223,23 +270,18 @@ async function music(req,env,path,user){
  if(account?.role==='analyst'&&!owner&&req.method!=='GET')fail('Read-only role.',403);
  const query=(sql,...args)=>env.DB.prepare(sql).bind(...args);
  const get=id=>query('SELECT * FROM music WHERE id=?',id).first();
+ if(path==='/api/music/lyric-studio')return lyricStudio({req,env,query,admin,owner,fail,json,sameOrigin,record:action=>audit(env,user,action),librarySQL});
  if(path==='/api/music'&&req.method==='GET'){
-  const {results}=await query(librarySQL+' AND '+liveSQL+' ORDER BY t.rowid DESC').all();
-  const reviews=new Map((await query('SELECT song,body FROM credit_reviews c WHERE version=(SELECT MAX(version) FROM credit_reviews WHERE song=c.song)').all()).results.map(r=>[r.song,JSON.parse(r.body)]));
-  const releases=new Map((await query("SELECT m.id albumId,m.name album,m.released albumDate FROM music m JOIN music p ON p.id=m.parent WHERE m.kind='album' AND m.trashed=0 AND p.trashed=0").all()).results.map(t=>[t.albumId,t]));
-  for(const t of results){
-   const r=reviews.get(t.id);if(!r)continue;
-   if(r.artist&&r.artist!==t.artist){t.artist=r.artist;t.artistId='';t.portrait=t.backdrop=t.bio=''}
-   const a=releases.get(r.albumId);
-   if(a){t.albumId=a.albumId;t.album=a.album;t.albumDate=a.albumDate}
-   t.aliases=r.aliases||[]
-  }
+  const results=await genreCatalogue(env);
+  const genres=await genreResults(env.DB,results);
+  const artwork=new Map((await query('SELECT * FROM artist_artwork').all()).results.map(x=>[x.artist,x]));
   const publicPlaylists=await query('SELECT id,name,ids FROM studio_playlists WHERE published=1 ORDER BY updated DESC').all();
   return json({admin,canEditHome:owner,studio:cfg,playlists:publicPlaylists.results.map(x=>({id:x.id,name:x.name,ids:JSON.parse(x.ids),public:true,admin:true,readonly:true})),songs:results.map(t=>({
-   aliases:t.aliases||[],trackNo:t.trackNo,artistId:t.artistId,bio:t.bio,albumId:t.albumId,
-   portrait:t.portrait?'/api/music/portrait/'+t.id+'?v='+t.portrait:'',
+   primaryArtist:t.primaryArtist||recordingCredits(t.artist).primary,credits:recordingCredits(t.artist).credits,metadataReview:recordingCredits(t.artist).review,releaseType:releaseType(t.album,t.releaseType),aliases:t.aliases||[],trackNo:t.trackNo,artistId:t.artistId,bio:t.bio,albumId:t.albumId,
+   portrait:t.portrait?'/api/music/portrait/'+t.id+'?v='+t.portrait:artwork.get(t.artistId)?.portrait||'',
+   artworkCredit:!t.portrait?artwork.get(t.artistId)||null:null,
    banner:t.backdrop?'/api/music/backdrop/'+t.id+'?v='+t.backdrop:'',
-   lyricVersion:t.lyricVersion||'',id:t.id,name:t.name,artist:t.artist,album:t.album,genre:t.genre,released:t.albumDate,
+   lyricVersion:t.lyricVersion||'',id:t.id,name:t.name,artist:t.artist,album:t.album,genre:t.genre,released:t.albumDate,genreResult:genres.get(t.id)||null,
    featured:!!(t.featured||t.albumFeatured),duration:t.duration,shared:true,
    video:t.video?'/api/music/video/'+t.id+'?v='+t.video:'',source:'/api/music/audio/'+t.id+'?v='+t.audio,art:t.image?'/api/music/cover/'+t.id+'?v='+t.image:''
   }))})
@@ -329,6 +371,8 @@ async function music(req,env,path,user){
  const id=field('id')||crypto.randomUUID(),old=await get(id);
  if(field('id')&&(!old||old.revision!==field('revision')))fail('Library changed. Reload to continue.',409);
  const rev=crypto.randomUUID(),action=field('action');
+ const sourceCredits=f.has('creditText')?field('creditText',400):old?.creditText||'';
+ const type=f.has('releaseType')?choose(field('releaseType'),releaseTypes):old?.releaseType||'unknown';
  const done=(value={ok:true})=>{const res=json(value);res.headers.set('X-Sona-Action',encodeURIComponent(action+' · '+(old?.name||field('name'))));return res};
  const check=r=>{if(!r.meta.changes)fail('Library changed. Reload to continue.',409)};
  const remove=key=>key&&env.BUCKET.delete('music/'+key).catch(()=>{});
@@ -346,6 +390,8 @@ async function music(req,env,path,user){
  if(action==='merge'&&old?.kind==='artist'){
   const target=await get(field('parent'));
   if(target?.kind!=='artist'||target.trashed||target.id===id)fail('Choose a different artist.');
+  const children=(await query('SELECT * FROM music WHERE parent=?',id).all()).results;
+  for(const row of [old,...children])await query('INSERT INTO catalogue_snapshots(id,item,before,applied,created) VALUES(?,?,?,?,unixepoch())',crypto.randomUUID(),row.id,JSON.stringify(row),rev).run();
   await query('UPDATE music SET parent=?,revision=? WHERE parent=?',target.id,rev,id).run();
   check(await query('UPDATE music SET trashed=?,revision=? WHERE id=? AND revision=?',Date.now(),rev,id,old.revision).run());
   return done({ok:true})
@@ -364,19 +410,26 @@ async function music(req,env,path,user){
   const album=await get(field('parent')),source=await get(old.parent);
   if(!album||album.kind!=='album'||album.revision!==field('albumRevision'))fail('Album changed. Refresh and retry.',409);
   if(!source||(source.kind==='artist'?source.id:source.parent)!==album.parent)fail('Choose a song by the same artist.');
+  await query('INSERT INTO catalogue_snapshots(id,item,before,applied,created) VALUES(?,?,?,?,unixepoch())',crypto.randomUUID(),old.id,JSON.stringify(old),rev).run();
   check(await query('UPDATE music SET parent=?,revision=? WHERE id=? AND revision=? AND EXISTS (SELECT 1 FROM music WHERE id=? AND revision=?)',album.id,rev,id,old.revision,album.id,album.revision).run());
   return done({ok:true,id})
  }
  if(action!=='save')fail('Unknown action.');
  const kind=old?.kind||choose(field('kind'),['song','album','artist']),name=field('name'),parent=kind==='artist'?null:field('parent');
- if(kind==='artist'&&name!==old?.name&&/^(?:cast|actor|actress|director|starring|film|movie|label)\s*[:=-]|^(?:unknown artist|various artists)$/i.test(name.trim()))fail('Review the recording artist before saving.');
+ if(kind==='artist'&&name!==old?.name&&/^(?:cast|actor|actress|director|starring|film|movie|label|composer|producer|lyricist|lyrics)\s*[:=-]|^(?:unknown artist|various artists)$/i.test(name.trim()))fail('Review the recording artist before saving.');
  if(!name)fail('Enter a name.');
+ if(kind==='artist'&&(!old||old.name!==name)&&recordingCredits(name).review)fail('Choose one reviewed primary artist. Keep other performers in song credits.');
  if(kind!=='artist'){
   const p=await get(parent);
   if(!p||p.trashed||!(p.kind==='artist'||kind==='song'&&p.kind==='album'))fail('Choose an artist or album.');
  }
  const trackNo=kind==='song'?(f.has('trackNo')?Number(field('trackNo')):old?.trackNo||0):0;
  if(!Number.isInteger(trackNo)||trackNo<0||trackNo>9999)fail('Invalid track number.');
+ let snapshot;
+ if(old&&(parent!==old.parent||name!==old.name||sourceCredits!==old.creditText||kind==='album'&&type!==old.releaseType)){
+ snapshot=crypto.randomUUID();
+ await query('INSERT INTO catalogue_snapshots(id,item,before,applied,created) VALUES(?,?,?,?,unixepoch())',snapshot,id,JSON.stringify(old),rev).run();
+ }
  const clearArt=old&&kind==='song'&&field('removeAddedCover')==='yes';
  const audio=f.get('audio'),cover=f.get('cover'),banner=kind==='artist'?f.get('banner'):null;
  const bio=kind==='artist'?(f.has('bio')?field('bio',1500):old?.bio||''):'';
@@ -431,6 +484,9 @@ async function music(req,env,path,user){
  }catch(e){
   if(!old||replaceAudio)await remove(audioKey);if(cover?.size)await remove(image);if(banner?.size)await remove(backdrop);if(digest)await rejectDuplicate();throw e
  }
+ if(kind==='song'&&sourceCredits!==old?.creditText)await query('UPDATE music SET creditText=? WHERE id=?',sourceCredits,id).run();
+ if(snapshot)await audit(env,user,'Catalogue snapshot '+snapshot);
+ if(kind==='album')await query('UPDATE music SET releaseType=? WHERE id=?',type,id).run();
  if(replaceAudio)await remove(old.audio);
  if(banner?.size)await remove(old?.banner);
  if(cover?.size||clearArt)await remove(old?.cover);
@@ -466,6 +522,30 @@ async function studio(req,env,path){
   return json({ok:true})
  }
  if(!admin)fail('Admin required.',403);
+ if(path==='/api/studio/artwork'){
+  if(!owner)fail('Owner required.',403);
+  const response=await artworkApi({req,env,q,rows,fail,json});if(req.method==='POST'&&response.ok)await audit(env,user,'Artist artwork updated');return response
+ }
+ if(path==='/api/studio/discovery-refresh'&&req.method==='POST'){if(!owner)fail('Owner required.',403);await q('DELETE FROM discovery_cache').run();await audit(env,user,'Refreshed daily recommendations');return json({ok:true})}
+ if(path==='/api/studio/catalogue'){
+  if(!owner)fail('Owner required.',403);
+  if(req.method==='GET'){
+   const items=await rows('SELECT id,kind,name,parent,releaseType,revision FROM music WHERE trashed=0');
+   const names=new Map();for(const x of items){const key=x.kind+'|'+(x.parent||'')+'|'+x.name.normalize('NFKC').trim().toLowerCase();names.set(key,[...(names.get(key)||[]),x.id])}
+   return json({uncertainArtists:items.filter(x=>x.kind==='artist'&&recordingCredits(x.name).review),unclassifiedReleases:items.filter(x=>x.kind==='album'&&x.releaseType==='unknown'),possibleDuplicates:[...names.values()].filter(x=>x.length>1),snapshots:await rows('SELECT id,item,applied,created,restored FROM catalogue_snapshots ORDER BY created DESC LIMIT 100')})
+  }
+  const b=await req.json();
+  if(req.method!=='POST'||b.action!=='rollback'||!uuid.test(b.id))fail('Invalid repair.');
+  const row=await q('SELECT * FROM catalogue_snapshots WHERE id=? AND restored=0',b.id).first();if(!row)fail('Snapshot unavailable.',404);
+  const before=JSON.parse(row.before),current=await q('SELECT * FROM music WHERE id=?',row.item).first();
+  if(!current||current.revision!==row.applied)fail('Item changed after this repair. Review manually; later edits were preserved.',409);
+  for(const key of ['audio','cover','banner','video'])if(current[key]!==before[key])fail('Media changed during this edit. Restore relationships manually from the backup.',409);
+  const revision=crypto.randomUUID();
+  const result=await q('UPDATE music SET name=?,parent=?,trackNo=?,genre=?,released=?,releaseType=?,creditText=?,trashed=?,revision=? WHERE id=? AND revision=?',before.name,before.parent,before.trackNo,before.genre,before.released,before.releaseType,before.creditText,before.trashed,revision,row.item,row.applied).run();
+  if(!result.meta.changes)fail('Item changed. Reload.',409);
+  await q('UPDATE catalogue_snapshots SET restored=1 WHERE id=?',row.id).run();
+  await audit(env,user,'Rolled back catalogue snapshot '+row.id);return json({ok:true})
+ }
  if(path==='/api/studio/intelligence'){
   if(user.account?.role==='analyst'&&!owner)fail('Read only.',403);
   if(req.method==='GET')return json(await rows('SELECT * FROM credit_reviews ORDER BY version DESC'));
@@ -490,7 +570,7 @@ async function studio(req,env,path){
  if(path==='/api/studio/backup'&&req.method==='GET'){
   if(!owner)fail('Owner required.',403);
   const key=new URL(req.url).searchParams.get('asset');
-  if(!key)return json({items:await rows('SELECT * FROM music'),lyrics:await rows('SELECT * FROM song_lyrics'),creditReviews:await rows('SELECT * FROM credit_reviews'),playlists:await rows('SELECT * FROM studio_playlists'),cfg});
+  if(!key)return json({items:await rows('SELECT * FROM music'),lyrics:await rows('SELECT * FROM song_lyrics'),creditReviews:await rows('SELECT * FROM credit_reviews'),playlists:await rows('SELECT * FROM studio_playlists'),snapshots:await rows('SELECT * FROM catalogue_snapshots'),cfg});
   if(!uuid.test(key)||!await q('SELECT id FROM music WHERE ? IN(audio,video,cover,banner)',key).first())fail('Unavailable',404);
   const obj=await env.BUCKET.get('music/'+key);
   if(!obj)fail('File missing',404);
@@ -517,7 +597,10 @@ async function studio(req,env,path){
  if(file&&(!file.size||file.size>2097152||file.size<3||new DataView(await file.slice(0,2).arrayBuffer()).getUint16(0)!==65496))fail('Use a JPEG under 2 MB.');
  const image=file?crypto.randomUUID():h.background==='custom'?cfg.hero?.image||'':'';
  const hero={image,background:image?'custom':choose(h.background||'night',['night','deep','dawn']),title:str(h.title,48),label:str(h.label,36),
- hidden:['banner','label','stats','play','shuffle','videos','featured','added','recent','picks','playlists'].filter(k=>Array.isArray(h.hidden)&&h.hidden.includes(k))};
+ hidden:['banner','label','stats','play','shuffle','greeting','moods','personalized','madeForYou','curated','videos','featured','added','recent','picks','playlists'].filter(k=>Array.isArray(h.hidden)&&h.hidden.includes(k)),
+ autoplay:h.autoplay!==false,carouselSeconds:[4,6,8,10].includes(h.carouselSeconds)?h.carouselSeconds:0};
+ const order=['madeForYou','curated','videos','featured','added','recent','picks','playlists'];
+ hero.order=[...new Set(Array.isArray(h.order)?h.order.filter(k=>order.includes(k)):[])];hero.order.push(...order.filter(k=>!hero.order.includes(k)));
  const config={hero,maintenance:!!body.maintenance,announcement:str(body.announcement,300),sections:body.sections.slice(0,40).map(s=>({
   title:str(s.title,70),type:choose(s.type,['songs','artists','albums','playlist','banner']),ids:s.ids.filter(id=>uuid.test(id)).slice(0,500)
  }))};
@@ -625,7 +708,7 @@ async function plus(req,env){
   if(!row)fail('Playlist unavailable or private.',404);
   return json(JSON.parse(row.body))
  }
- if(!uid)fail('Sign in with ChatGPT in Settings first.',401);
+ if(!uid)fail('Sign in to Sona in Settings first.',401);
  if(req.method==='GET'){
   const row=await q('SELECT * FROM sona_cloud WHERE uid=?',uid).first();
   const links=(await q("SELECT id,local,json_extract(body,'$.name') name FROM sona_links WHERE uid=?",uid).all()).results;
@@ -659,7 +742,21 @@ async function plus(req,env){
 const deviceToken=req=>req.headers.get('cookie')?.match(/(?:^|; *)__Host-sona_device=([a-f0-9]{64})(?:;|$)/)?.[1];
 const deviceHash=token=>audioDigest(new TextEncoder().encode(token));
 const deviceRandom=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+const mayLink=visitor=>!!(visitor.mine&&(visitor.google||visitor.platformIdentity)&&!visitor.linked);
+function linkPage(visitor,returned){
+ const allowed=mayLink(visitor);
+ const signIn='/signin-with-chatgpt?return_to='+encodeURIComponent('/link-app?returned=1');
+ const body=allowed?
+  '<p>Your Sona account is verified. Generate a one-time code, then paste it into Settings of your installed Android app.</p><button id="generate" type="button">Generate one-time code</button><div id="result" hidden><label for="code">One-time code</label><input id="code" readonly autocomplete="off"><button id="copy" type="button">Copy code</button></div><p id="status" role="status" aria-live="polite"></p>':
+  '<p>'+ (visitor.linked?'This browser is a linked device. Open Sona in your original signed-in browser to generate another code.':returned?'ChatGPT sign-in returned, but Sona could not verify your browser session. Sign in again in this Chrome tab. No code can be generated until your account is verified.':'Sign in to your Sona account in this browser before generating an Android link code.')+'</p><a class="primary" href="'+signIn+'" target="_top">Sign in with ChatGPT</a>'+ (returned?'<a class="secondary" href="/link-app?returned=1">Check session again</a>':'');
+ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Link Android app · Sona</title><link rel="icon" href="/art/sona-favicon.png?v=54" type="image/png"><link rel="stylesheet" href="/link-app.css?v=52"><script defer src="/link-app.js?v=52"></script></head><body><main><a class="back" href="/"><img src="/art/sona-mark.png?v=54" width="22" height="22" alt="" style="vertical-align:middle"> Sona · Back to music</a><h1>Link Android app</h1><span class="state">'+(allowed?'Account verified':'Sign-in required')+'</span>'+body+'<p class="note">Use only a code you generated yourself. It expires in 3 minutes and grants access to your Sona account for 7 days. Never share it.</p></main></body></html>';
+ return new Response(html,{headers:{...authHeaders,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'}});
+}
 async function device(req,env){
+ if(req.method==='GET'){
+  const v=await describe(req,env);
+  return json({signedIn:!!v.mine,linked:!!v.linked,google:!!v.google,googleAvailable:googleConfigured(env),canIssue:mayLink(v)});
+ }
  if(req.method!=='POST'||!sameOrigin(req))fail('Invalid request.',403);
  const {action,code}=await req.json();
  const q=(sql,...args)=>env.DB.prepare(sql).bind(...args);
@@ -679,14 +776,14 @@ async function device(req,env){
   if(!res.meta.changes)fail('Invalid, expired or already used code. Generate another in Chrome.',403);
   return Response.json({ok:true},{headers:{...headers,'Set-Cookie':cookie(value,ttl)}})
  }
- if(!req.headers.get('oai-authenticated-user-id')||!req.headers.get('oai-authenticated-user-email')||!visitor.mine)fail('Sign in with ChatGPT in Chrome.',401);
+ if(!mayLink(visitor))fail('Sign in to Sona in your system browser.',401);
  if(action==='revoke'){
-  await q('DELETE FROM sona_devices WHERE uid=?',visitor.mine).run();return json({ok:true})
+  await q("DELETE FROM sona_devices WHERE uid=? AND kind='linked'",visitor.mine).run();return json({ok:true})
  }
  if(action!=='issue')fail('Unknown action.');
  await q('DELETE FROM sona_devices WHERE expires<=unixepoch() OR (uid=? AND pending=1)',visitor.mine).run();
  const key=deviceRandom().slice(0,24);
- await q('INSERT INTO sona_devices VALUES(?,?,?,1,unixepoch()+180)',await deviceHash(key),visitor.mine,Number(visitor.platformOwner)).run();
+ await q('INSERT INTO sona_devices(digest,uid,owner,pending,expires) VALUES(?,?,?,1,unixepoch()+180)',await deviceHash(key),visitor.mine,Number(visitor.platformOwner)).run();
  return json({code:key})
 }
 

@@ -71,3 +71,10 @@ test('a site background can be inherited and retained after defaults change',asy
  assert.equal((await call('visitor','/site/'+site.theme.image)).status,404);
  assert.equal((await call('owner','/personal/'+changed.theme.image)).status,200)
 });
+test('new mobile settings persist without invalidating legacy themes',async()=>{
+ const call=start(),theme={...base,mobileBars:'wide',mobileNav:'icons'};
+ assert.equal((await call('owner','/site',entry({...theme,mobileBars:'invalid'}))).status,400);
+ assert.equal((await call('owner','/site',entry(theme))).status,200);
+ const visible=await (await call('visitor')).json();
+ assert.deepEqual(visible.site.theme,theme);
+});

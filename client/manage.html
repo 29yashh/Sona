@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sona · Music library</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sona · Music library</title><link rel="icon" href="/art/sona-favicon.png?v=54" type="image/png">
 <style>
 @font-face{font-family:Sona;src:url(/font/400.woff)}@font-face{font-family:Sona;font-weight:700;src:url(/font/700.woff)}
 *{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:clamp(14px,4vw,48px);font:16px/1.5 Sona,system-ui;background:#101013;color:white;color-scheme:dark}
@@ -22,7 +22,7 @@ details{margin:10px 0;background:#242429;border-radius:14px;padding:12px}summary
 #organise label{min-width:0;margin:6px 0}#organise img{width:52px;height:52px;object-fit:cover;border-radius:10px}
 #organise .flag{color:#ffc994}#organise .ok{color:#8eeec5}
 #organise progress{width:100%;accent-color:#ff5876}
-</style><link rel="stylesheet" href="/shared-lyrics.css?v=10"><script defer src="/shared-lyrics.js?v=21"></script><script defer src="/lyrics.js?v=21"></script><script defer src="/files.js?v=34"></script><script defer src="/credits.js?v=34"></script><script defer src="/manage.js?v=30"></script><script defer src="/identify.js?v=27"></script><script defer src="/organise.js?v=34"></script><link rel="stylesheet" href="/insets.css?v=37"><script src="/insets.js?v=37"></script><link rel="stylesheet" href="/studio.css?v=29"><script defer src="/studio.js?v=34"></script><link rel="stylesheet" href="/console.css?v=30"><script defer src="/console.js?v=33"></script><script defer src="/requests.js?v=33"></script><script defer src="/intelligence.js?v=35"></script></head><body class="adminSafe">
+</style><link rel="stylesheet" href="/shared-lyrics.css?v=10"><script defer src="/shared-lyrics.js?v=21"></script><script defer src="/lyrics.js?v=21"></script><script defer src="/files.js?v=39"></script><script defer src="/credits.js?v=34"></script><script defer src="/manage.js?v=40-30"></script><script defer src="/identify.js?v=27"></script><script defer src="/organise.js?v=40-34"></script><link rel="stylesheet" href="/insets.css?v=40"><script src="/insets.js?v=37"></script><link rel="stylesheet" href="/studio.css?v=54"><script defer src="/studio.js?v=54"></script><link rel="stylesheet" href="/console.css?v=30"><script defer src="/console.js?v=39"></script><script defer src="/requests.js?v=33"></script><script defer src="/intelligence.js?v=35"></script><script defer src="/lyric-studio.js?v=39"></script><script defer src="/genre-admin.js"></script><script defer src="/catalogue-tools.js?v=40"></script></head><body class="adminSafe">
 
 <header><b>Sona Studio</b><button data-view="more" id="mobileUser" aria-label="Account">S</button></header>
 <div id="titlebar"><h1 id="studioTitle">Home</h1><div id="workbar" hidden><button data-view="guide" class="primary">＋ Upload music</button><button data-view="batch">Bulk upload</button></div></div>
@@ -32,6 +32,7 @@ details{margin:10px 0;background:#242429;border-radius:14px;padding:12px}summary
 <section id="welcome"><h2 id="hello"></h2><p>Your library at a glance</p><div id="metrics"></div></section>
 <button id="mobileUpload" data-view="guide" class="primary">＋ Upload music</button>
 <section id="latest"><div class="line"><h2>Recently added</h2><button data-kind="song">View all ↗</button></div><div id="recent"></div></section>
+<section id="genreProgress"><div class="line"><h2>Genre classification</h2><button id="genreRefresh">Refresh</button></div><p id="genreSummary" role="status">Loading genre progress…</p><progress id="genreBar" max="1" value="0" style="width:100%;accent-color:#aa92ff"></progress><div class="actions"><button id="genreRun" class="primary">Run backfill</button><button id="genrePause">Pause</button><button id="genreRetry">Retry unresolved</button></div><p id="genreCounts"></p><details><summary>Recent lookup results</summary><div id="genreAttempts"></div></details><small>Uses recording metadata only. Run backfill continues while Studio is open. Results are shared across devices.</small></section>
 <section id="attention"><h2>Needs attention</h2><div id="health"></div></section>
 <section id="shortcuts"><h2>Quick actions</h2><button id="editHome" data-view="curate" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4h20v13H2zM12 17v4m-5 0h10"/></svg>Edit homepage</button><button data-view="organise"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M8 17V6l12-3v12M8 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg>Organise library</button></section></div>
 <div id="more" class="sheet" hidden>
@@ -41,15 +42,18 @@ details{margin:10px 0;background:#242429;border-radius:14px;padding:12px}summary
 <section><h2>Studio & account</h2><div class="actions"><button data-view="charts">Listening</button><button data-view="curate">Website</button><button data-view="control">Access & history</button><a href="/admin/access">Admin access</a><a href="/admin/login">Switch account</a><a href="/">Back to player</a><a href="/admin/login" id="homeLogin" hidden>Sign in as owner to edit homepage</a></div></section></div>
 <div class="sheet" id="guide" hidden></div>
 <section id="charts" class="sheet" hidden><div class="line"><h2>Listening · last 30 days</h2><button id="reloadStats">Refresh</button></div><p>Estimates by browser or device. Today uses India time. Live counts activity within 65 seconds. A skip is Next within 30 seconds.</p><div id="counts"></div><div id="rankings" class="split"></div></section>
-<section id="curate" class="sheet" hidden><h2>Homepage editor</h2><div id="heroEditor">
-<div id="heroPreview"><small></small><strong></strong><span></span><div></div></div>
-<label>Banner title<input id="heroName" maxlength="48" placeholder="My Library"></label>
-<label>Top label<input id="heroLabel" maxlength="36" placeholder="Your collection"></label>
-<label>Background<select id="heroBg"><option value="night">City lights</option><option value="dawn">Dawn</option><option value="deep">Deep</option><option value="custom">Uploaded photo</option></select></label>
-<label>Upload banner photo<input type="file" id="heroUpload" accept="image/jpeg,image/webp,image/png"></label>
-<fieldset><legend>Show on homepage</legend><div id="homeOptions"></div></fieldset>
-<button id="resetHero">Reset banner and visibility</button></div>
-<h2>Custom sections</h2><p>Pin music above the standard sections. Drag rows or use the arrows to reorder. Only published music appears.</p>
+<section id="curate" class="sheet" hidden><div class="websiteHeading"><div><h2>Homepage editor</h2><p>Manage the current Sona interface. Changes apply to all listeners when saved.</p></div><a href="/" target="_blank" rel="noopener">Open player ↗</a></div>
+<div id="heroEditor" class="websiteGrid">
+<div class="websiteControls">
+<h3>Discovery &amp; greeting</h3><div id="homeOptions"></div>
+<h3>Carousel movement</h3><label class="websiteToggle"><span><b>Auto-slide</b><small>Only when the listener is not interacting.</small></span><input type="checkbox" id="homeAutoplay" checked></label>
+<label>Slide interval<select id="homeSeconds"><option value="">Default (5.5s mobile / 6.5s desktop)</option><option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option></select></label>
+<h3>Homepage sections</h3><p>Choose what appears and reorder sections below the discovery feed.</p><div id="homeOrder"></div>
+<button type="button" id="resetHero">Reset layout to defaults</button>
+</div>
+<div class="websitePreview"><div class="websitePreviewHead"><h3>Layout preview</h3><div class="previewSwitch" role="group" aria-label="Preview device"><button type="button" data-preview="phone" aria-pressed="true">Mobile</button><button type="button" data-preview="desktop" aria-pressed="false">Desktop</button></div></div><div id="heroPreview"></div><p class="previewNote">Example using published catalogue artwork. Personal recommendations, history and playlists vary for each listener. Empty sections may be omitted in the player.</p></div>
+</div>
+<h2>Custom sections</h2><p>Pin music, artists, albums and spotlight cards. Drag rows or use the arrows to reorder them. Only published music appears.</p>
 <label>Announcement<input id="notice" maxlength="300" placeholder="What's new on Sona?"></label>
 <label><input type="checkbox" id="maintenance"> Maintenance mode · temporarily disable the shared library for listeners</label>
 <div id="sections"></div><div class="actions"><button id="addSection">+ Add section</button></div><div class="saveBar"><button id="cancelHome">Cancel</button><button class="primary" id="saveHome" disabled>Save homepage</button><span id="homeStatus" role="status"></span></div></section>
@@ -65,7 +69,7 @@ details{margin:10px 0;background:#242429;border-radius:14px;padding:12px}summary
 <p id="orgMsg" role="status"></p><progress hidden id="orgProgress"></progress>
 <datalist id="artistNames"></datalist><datalist id="albumNames"></datalist>
 <div hidden id="reviewOrg"><h2>Review suggestions</h2><p>Leave album blank for a single. New artists and albums are created on approval. Check uncertain matches individually.</p>
-<div id="orgList"></div><div class="actions"><button id="approveOrg" class="primary">Approve selected</button><button id="approvePublish">Approve &amp; publish uploads</button><button id="approveSafe">Approve all confident changes</button><button id="discardOrg">Discard suggestions</button></div></div></section><section id="lyricsTools" style="grid-column:1/-1"><h2>Online lyrics</h2><p>Look up missing lyrics for albums, singles and drafts. Existing shared lyrics are preserved. Keep this page open while searching.</p><button id="fetchAll">Fetch missing lyrics for all songs</button> <button id="cancelFetch" hidden>Stop after this song</button><div role="status" id="lookupStatus"></div><div id="lookupResults"></div></section><details id="batch"><summary>Bulk upload · Albums &amp; singles</summary>
+<div id="orgList"></div><div class="actions"><button id="approveOrg" class="primary">Approve selected</button><button id="approvePublish">Approve &amp; publish uploads</button><button id="approveSafe">Approve all confident changes</button><button id="discardOrg">Discard suggestions</button></div></div></section><section id="lyricsTools" style="grid-column:1/-1"><h2>Online lyrics</h2><p>Look up missing lyrics for albums, singles and drafts. Existing shared lyrics are preserved. Use Lyrics Studio to resume saved searches.</p><button id="fetchAll">Fetch missing lyrics for all songs</button> <button id="cancelFetch" hidden>Stop after this song</button><div role="status" id="lookupStatus"></div><div id="lookupResults"></div></section><details id="batch"><summary>Bulk upload · Albums &amp; singles</summary>
 <p>Choose an artist, then select an album or create one here. Changes apply to pending songs except tracks you customised individually.</p>
 <fieldset id="queueFields"><legend>MP3, M4A, FLAC or WAV · 32 MB per song</legend>
 <div class="group"><label>Artist<select id="artist"></select></label><label>Album or single<select id="release"></select></label>
@@ -84,7 +88,7 @@ details{margin:10px 0;background:#242429;border-radius:14px;padding:12px}summary
 <label>Import folder · Artist / Album / Tracks<input type="file" multiple webkitdirectory id="folder"></label><label>Add audio files<input type="file" multiple accept=".mp3,.m4a,.flac,.wav" id="tracks"></label>
 <button id="scanBatch">Auto-organise selected files</button><button class="primary" id="identifyBatch">Find missing artists online</button><small>Search Apple Music and LRCLIB by song title. Duration is compared on this device. No audio is sent. Review and approve suggestions before uploading.</small><details><summary>Smart Library Assistant</summary>
 <p>Read file tags and folder names, match missing artists online by title, suggest artwork and genre, and skip duplicates. Review results before publishing.</p>
-<label><input type="checkbox" id="autoLyrics"> Search LRCLIB after upload and save matching lyrics for listeners</label>
+<label><input type="checkbox" id="autoLyrics"> Read embedded lyrics for review after upload</label>
 <label><input type="checkbox" id="recognise"> Use AudD for unidentified songs · sends 10 seconds of audio per lookup. Provider charges may apply.</label>
 <label>Optional AudD token · kept in this tab<input type="password" autocomplete="off" id="audd"></label>
 <button id="smart" class="primary">Scan &amp; review uploads</button></details><div id="rows"></div>

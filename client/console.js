@@ -66,7 +66,7 @@ const layout=(()=>{
  <div><label>Title <small>✦ Suggested</small><input id="oneName" maxlength="140" required></label>
  <label>Artist <small>✦ Suggested</small><input id="oneArtist" list="oneArtists" maxlength="140" required></label><datalist id="oneArtists"></datalist>
  <label>Album <small>✦ Suggested</small><input id="oneAlbum" list="oneAlbums" placeholder="Single" maxlength="140"></label><datalist id="oneAlbums"></datalist></div></div>
- <details><summary>More details</summary><label>Genre<input id="oneGenre" maxlength="60"></label><label>Track number<input type="number" min="1" max="9999" id="oneTrack"></label><label><input type="checkbox" id="oneLyrics">Search online for missing lyrics after upload</label></details></section>
+ <details><summary>More details</summary><label>Genre<input id="oneGenre" maxlength="60"></label><label>Track number<input type="number" min="1" max="9999" id="oneTrack"></label><label><input type="checkbox" id="oneLyrics">Read embedded lyrics for review after upload</label></details></section>
  <section id="oneReview"></section><div id="guideActions"><button id="prevStep">← Back</button><button id="oneDraft">Save draft</button><button class="primary" id="nextStep">Continue to review →</button></div>`;
  let step=0,file,cover,artUrl,seconds;
  const audio=$('#listenFile'),input=$('#oneFile');
@@ -161,7 +161,7 @@ const layout=(()=>{
    f.set('parent',album||artist);
    const result=await api(f);
    audio.pause();URL.revokeObjectURL(audio.src);audio.removeAttribute('src');artwork(null);file=null;stage(0);
-   await refresh();const note=lyrics?await lookupNew(result.id,{name,artist,album},f):'';
+   await refresh();const note=lyrics?lookupNew(result.id,{name,artist,album},f):'';
    msg((publish?'Published ':'Draft saved · ')+name+note)
   }finally{panel.inert=false}
  }

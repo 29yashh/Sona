@@ -11,7 +11,7 @@ function credits(value){
 function artistDirectory(records){
  const byId=new Map(records.map(t=>[t.id,t])),people=new Map(),members=new Map();
  for(const r of records.filter(t=>t.kind==='artist')){
-  const names=credits(r.name);
+  const names=credits(r.name).slice(0,1);
   members.set(r.id,names.map(name=>{
    const key=artistKey(name);
    if(!people.has(key))people.set(key,{name,key,records:[],tracks:[]});
@@ -39,6 +39,6 @@ const SonaIntelligence=(()=>{
   const key=norm(q);
   return [name,...aliases].some(n=>norm(n).includes(key)||[n,...n.split(/\s+/)].some(v=>near(key,norm(v))))
  }
- return {norm,suspicious,matches}
+ return {norm,suspicious,matches,primary:value=>credits(value)[0]}
 })();
 globalThis.SonaIntelligence=SonaIntelligence;

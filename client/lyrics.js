@@ -41,15 +41,15 @@ window.sonaLyrics=(()=>{
    .replace(/\s*(?:[(\[]\s*(?:(?:official|music|full)\s+)*(?:audio|video|visuali[sz]er|lyrics?|lyric video)\b|latest punjabi songs\b).*$/i,'')
    .replace(/\s+[-–—|]\s*$/,'').trim();
   const parts=name.split(/\s+[-–—|]\s+/);
-  const artist=s.artist.split(/,|;| & | feat\. | x /i)[0].trim().toLowerCase();
+  const artist=s.artist.split(/\/|,|;| & | feat\. | x /i)[0].trim().toLowerCase();
   const credit=parts.findIndex(v=>artist&&v.toLowerCase().includes(artist));
   if(parts.length>1&&credit===0)name=parts.at(-1);
   else if(credit>0)name=parts.slice(0,credit).join(' - ');
   return name.trim()||s.name;
  }
  const norm=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'');
- const names=x=>String(x||'').split(/,|;| & | feat\.? | ft\.? | x /i).map(norm).filter(Boolean);
- const artistMatch=(candidate,artist)=>norm(candidate)===norm(artist)||names(candidate).includes(names(artist)[0]);
+ const names=x=>String(x||'').split(/\/|,|;| & | feat\.? | ft\.? | x /i).map(norm).filter(Boolean);
+ const artistMatch=(candidate,artist)=>norm(candidate)===norm(artist)||names(candidate).some(x=>names(artist).includes(x));
  const lyrics=x=>[x?.syncedLyrics,x?.plainLyrics].find(v=>typeof v==='string'&&v.trim())?.slice(0,100000)||'';
  async function lookup(s){
   const name=title(s);
@@ -57,7 +57,11 @@ window.sonaLyrics=(()=>{
   const exact=new URLSearchParams(query);
   if(s.album&&!['Singles','Unknown album'].includes(s.album))exact.set('album_name',s.album);
   if(s.duration>0)exact.set('duration',String(Math.round(s.duration)));
-  const routes=['get?'+exact,'search?'+query,'search?'+new URLSearchParams({q:name+' '+s.artist.split(/,|;| & | feat\. | x /i)[0]})];
+  const routes=['get?'+exact,'search?'+query,'search?'+new URLSearchParams({q:name+' '+s.artist.split(/\/|,|;| & | feat\. | x /i)[0]})];
+  if(s.artist.includes('/')){
+   const parts=s.artist.split('/').map(v=>v.trim()).filter(Boolean).slice(0,4)
+   routes.splice(1,1,...parts.map(artist_name=>'search?'+new URLSearchParams({track_name:name,artist_name})))
+  }
   let plain='';
   for(const route of routes){
    let r;

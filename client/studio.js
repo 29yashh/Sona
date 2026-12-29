@@ -97,54 +97,76 @@ const studio=(()=>{
    row.innerHTML='<div class="line"><b>Section '+(i+1)+'</b><div><button aria-label="Move up">↑</button><button aria-label="Move down">↓</button><button>Remove</button></div></div><label>Heading<input maxlength="70"></label><label>Display<select><option value="songs">Songs</option><option value="artists">Pinned artists</option><option value="albums">Albums</option><option value="playlist">Pinned playlist</option><option value="banner">Banner using song art</option></select></label><label>Choose items<select multiple></select></label>';
    const [up,down,remove]=row.querySelectorAll('button'),[type,items]=row.querySelectorAll('select'),input=row.querySelector('input');
    up.onclick=()=>move(i,i-1);down.onclick=()=>move(i,i+1);remove.onclick=()=>{sections.splice(i,1);paintSections()};
-   input.value=s.title;input.oninput=()=>s.title=input.value;
+   input.value=s.title;input.oninput=()=>{s.title=input.value;preview()};
    type.value=s.type;type.onchange=()=>{s.type=type.value;s.ids=[];paintSections()};
    const k=s.type==='artists'?'artist':s.type==='albums'?'album':'song';
    items.multiple=s.type!=='banner';
    for(const t of all.filter(t=>t.kind===k))items.add(new Option(t.name+' · '+(find(t.parent)?.name||k),t.id,false,s.ids.includes(t.id)));
    if(!s.ids.length)items.selectedIndex=-1;
-   items.onchange=()=>s.ids=Array.from(items.selectedOptions,o=>o.value);
+   items.onchange=()=>{s.ids=Array.from(items.selectedOptions,o=>o.value);preview()};
    el.append(row)
-  });draggable(el,move)
+  });draggable(el,move);preview()
  }
  $('#addSection').onclick=()=>{sections.push({title:'',type:'songs',ids:[]});paintSections()};
- const options={banner:'Main banner',label:'Top label',stats:'Song count & duration',play:'Play',shuffle:'Shuffle',videos:'Music videos',featured:'Featured on Sona',added:'Recently Added',recent:'Recently Played',picks:'Quick Picks',playlists:'Playlists'};
- const checks=Object.keys(options);
- $('#homeOptions').innerHTML=checks.map(k=>'<label><input type="checkbox" checked id="show_'+k+'">'+options[k]+'</label>').join('');
- let photo='';
+ const options={
+  greeting:['Greeting','Time-aware welcome at the top of Home.'],
+  moods:['Mood filters','Mobile quick filters and shuffle.'],
+  banner:['Featured carousel','Swipeable song artwork and personalised discovery.'],
+  personalized:['Personalised recommendations','Matching headline, mix cards and track list on mobile; discovery mixes on desktop.']
+ };
+ const standard={madeForYou:'Made for you',curated:'Custom sections',videos:'Music videos',featured:'Featured on Sona',added:'Recently added',recent:'Recently played',picks:'Quick picks',playlists:'Playlists'};
+ const defaults=Object.keys(standard),checks=[...Object.keys(options),...defaults];
+ let homeOrder=[...defaults],homeHidden=new Set(),previewDevice='phone';
+ const control=(k,title,detail='')=>'<label class="websiteToggle"><span><b>'+title+'</b>'+(detail?'<small>'+detail+'</small>':'')+'</span><input type="checkbox" id="show_'+k+'" '+(!homeHidden.has(k)?'checked':'')+'></label>';
  function readHero(){
-  return {title:$('#heroName').value.trim(),label:$('#heroLabel').value.trim(),background:$('#heroBg').value,hidden:checks.filter(k=>!$('#show_'+k).checked)}
+  return {...(cfg?.hero||{}),hidden:[...homeHidden],order:[...homeOrder],autoplay:$('#homeAutoplay').checked,carouselSeconds:Number($('#homeSeconds').value)||0}
  }
+ function drawControls(){
+  $('#homeOptions').innerHTML=Object.entries(options).map(([k,[title,detail]])=>control(k,title,detail)).join('');
+  $('#homeOrder').innerHTML=homeOrder.map((k,i)=>'<div class="websiteOrderRow">'+control(k,standard[k])+'<button type="button" data-move-home="'+k+'" data-step="-1" aria-label="Move '+standard[k]+' up" '+(!i?'disabled':'')+'>↑</button><button type="button" data-move-home="'+k+'" data-step="1" aria-label="Move '+standard[k]+' down" '+(i===homeOrder.length-1?'disabled':'')+'>↓</button></div>').join('');
+ }
+ const previewArt=t=>t&&(t.cover||find(t.parent)?.cover)?'<img alt="" src="/api/music/cover/'+esc(t.id)+'">':'<span class="exampleArt">♫</span>';
  function preview(){
-  const h=readHero(),p=$('#heroPreview'),show=k=>!h.hidden.includes(k);
-  p.hidden=!show('banner');
-  const url=h.background==='custom'?photo||('/api/studio/banner?v='+cfg?.hero?.image):'/art/'+h.background+'.webp';
-  p.style.backgroundImage='linear-gradient(95deg,#090716c9,#08041133),url("'+url+'")';
-  p.children[0].textContent=show('label')?h.label||'Your collection':'';
-  p.children[1].textContent=h.title||'My Library';
-  p.children[2].textContent=show('stats')?songs().filter(t=>t.published&&t.scheduled<=Date.now()/1000).length+' published songs':'';
-  p.children[3].innerHTML=(show('play')?'<b>▶ Play</b>':'')+(show('shuffle')?'<b>Shuffle</b>':'');
-  $('#homeStatus').textContent=''
+  const h=readHero(),show=k=>!h.hidden.includes(k),p=$('#heroPreview'),scroll=p.querySelector('.exampleContent')?.scrollTop||0;
+  const catalog=songs().filter(filters.live),t=catalog[0],name=t?esc(t.name):'Your next discovery',artist=t?esc(actor(t)?.name||'Sona Music'):'Sona Music';
+  const cards=(tracks=catalog)=>'<div class="exampleCards">'+Array.from({length:Math.min(3,Math.max(1,tracks.length))},(_,i)=>'<div>'+previewArt(tracks[i])+'<b>'+esc(tracks[i]?.name||'Music')+'</b></div>').join('')+'</div>';
+  const hour=new Date().getHours(),greeting=(hour<12?'Good morning':hour<17?'Good afternoon':'Good evening')+', Listener';
+  const heading=title=>'<h4>'+esc(title)+'</h4>',list=()=>'<div class="exampleTracks">'+catalog.slice(0,3).map(t=>'<div>'+previewArt(t)+'<b>'+esc(t.name)+'</b><span>⋯</span></div>').join('')+'</div>';
+  const rail=title=>heading(title)+cards();
+  const pieces={madeForYou:()=>rail('Made for you'),curated:()=>sections.map(s=>heading(s.title||'Custom section')+cards(s.ids.map(find).filter(Boolean))).join('')||'<small>No custom sections yet.</small>',videos:()=>catalog.some(x=>x.video)?rail('Music videos'):'<small>Music videos appear when available.</small>',featured:()=>heading('Featured on Sona')+cards(catalog.filter(x=>x.featured).length?catalog.filter(x=>x.featured):catalog),added:()=>rail('Recently added'),recent:()=>heading('Recently played')+'<small>Based on each listener’s history.</small>',picks:()=>heading('Quick picks')+list(),playlists:()=>heading('Playlists')+'<small>Listener and published playlists appear here.</small>'};
+  p.dataset.device=previewDevice;
+  p.innerHTML='<div class="exampleScreen"><div class="exampleHeader"><b><img src="/art/sona-mark.png?v=54" alt="">Sona</b><span>◷　↗　⚙</span></div><div class="exampleContent">'+(show('greeting')?heading(greeting):'')+
+  (show('moods')&&previewDevice==='phone'?'<div class="exampleMoods"><span>Shuffle</span><span>Feel good</span><span>Romance</span><span>Relax</span></div>':'')+
+  (show('banner')?'<div class="exampleHero">'+previewArt(t)+'<div><b>'+name+'</b><small>'+artist+'</small></div>'+(h.autoplay?'<span class="examplePause">Ⅱ</span>':'')+'</div>':'')+
+  (show('personalized')?heading('Your personal rotation')+cards()+heading('On repeat')+list():'')+
+  ( $('#notice').value.trim()?'<small class="exampleNotice">'+esc($('#notice').value.trim())+'</small>':'')+
+  homeOrder.filter(show).map(k=>pieces[k]()).join('')+
+  '</div><div class="exampleDock">'+previewArt(t)+'<div><b>'+name+'</b><small>'+artist+'</small></div><span>◀　▶　▶|</span></div><div class="exampleNav"><b>⌂ Home</b><span>◉</span><span>⌕</span><span>▣</span><span>⋯</span></div></div>';
+  p.querySelector('.exampleContent').scrollTop=scroll;
  }
  function loadHero(h={}){
-  if(photo)URL.revokeObjectURL(photo);photo='';$('#heroUpload').value='';
-  $('#heroName').value=h.title||'';$('#heroLabel').value=h.label||'';
-  $('#heroBg').lastElementChild.disabled=!cfg?.hero?.image;
-  $('#heroBg').value=h.background||'night';
-  checks.forEach(k=>$('#show_'+k).checked=!h.hidden?.includes(k));preview()
+  homeHidden=new Set(h.hidden||[]);
+  homeOrder=[...new Set((h.order||[]).filter(k=>defaults.includes(k)))];homeOrder.push(...defaults.filter(k=>!homeOrder.includes(k)));
+  $('#homeAutoplay').checked=h.autoplay!==false;$('#homeSeconds').value=h.carouselSeconds||'';
+  drawControls();preview()
  }
  function loadHome(){
   sections=structuredClone(cfg.sections||[]);
   $('#maintenance').checked=!!cfg.maintenance;$('#notice').value=cfg.announcement||'';
   loadHero(cfg.hero);paintSections();$('#saveHome').disabled=false
  }
- $('#heroEditor').oninput=preview;
- $('#heroUpload').onchange=e=>{
-  const file=e.target.files[0];if(!file)return;
-  if(photo)URL.revokeObjectURL(photo);photo=URL.createObjectURL(file);
-  $('#heroBg').lastElementChild.disabled=false;$('#heroBg').value='custom';preview()
+ $('#heroEditor').oninput=e=>{
+  if(e.target.id.startsWith('show_')){const k=e.target.id.slice(5);if(e.target.checked)homeHidden.delete(k);else homeHidden.add(k)}
+  preview();$('#homeStatus').textContent=''
  };
- $('#resetHero').onclick=()=>loadHero();
+ $('#heroEditor').onclick=e=>{
+  const b=e.target.closest('[data-move-home],[data-preview]');if(!b)return;
+  if(b.dataset.preview){previewDevice=b.dataset.preview;document.querySelectorAll('[data-preview]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));preview();return}
+  const i=homeOrder.indexOf(b.dataset.moveHome),j=i+Number(b.dataset.step);if(i<0||j<0||j>=homeOrder.length)return;
+  [homeOrder[i],homeOrder[j]]=[homeOrder[j],homeOrder[i]];drawControls();preview()
+ };
+ $('#notice').oninput=preview;
+ $('#resetHero').onclick=()=>loadHero({hidden:(cfg?.hero?.hidden||[]).filter(k=>!checks.includes(k))});
  $('#cancelHome').onclick=()=>{if(cfg)loadHome()};
  $('#saveHome').onclick=()=>run(async()=>{
   const status=$('#homeStatus');status.textContent='Saving…';
@@ -152,12 +174,7 @@ const studio=(()=>{
    if(!cfg)throw Error('Reload the editor and try again.');
    if(sections.length>40||sections.some(s=>!s.title.trim()||!s.ids.length||s.ids.length>500))throw Error('Add a heading and 1–500 items to each section. Maximum 40 sections.');
    const hero=readHero(),settings={hero,revision:cfg.revision,sections,announcement:$('#notice').value,maintenance:$('#maintenance').checked};
-   if(hero.background==='custom'&&photo){
-    const f=new FormData();f.set('banner',$('#heroUpload').files[0]);await compressArt(f);
-    f.set('image',f.get('banner'));f.delete('banner');f.set('settings',JSON.stringify(settings));
-    const r=await fetch('/api/studio/settings',{method:'POST',headers:{'x-sona-edit':'1'},body:f});
-    const d=await r.json();if(!r.ok)throw Error(d.error||'Upload failed');cfg=d
-   }else cfg=await request('/settings',settings);
+   cfg=await request('/settings',settings);
    loadHome();status.textContent='Homepage saved.';msg('Homepage saved.')
   }catch(e){status.textContent=e.message;throw e}
  });
