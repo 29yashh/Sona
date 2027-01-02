@@ -84,8 +84,8 @@
  .coverStrip{scrollbar-gutter:auto}
  .coverStrip>button{scroll-snap-stop:always}
  #view .mobileFeed :is(.season,.sectionhead,.mixRow){width:100%;max-width:100%;margin-inline:0;min-width:0}
- html:root[data-toned] body #dock{background:#2c292df5!important;transition:none!important}
- html:root[data-theme=light] body #dock{background:#faf8f8f5!important}
+
+
  html:root body #tabs,html:root body #dock{transition:none!important;animation:none!important}
  html:root body #tabs .navitem{overflow:hidden}
  .artistMixes{scroll-padding-inline:0}
@@ -114,4 +114,78 @@
  html:root[data-mobile-bars=wide] body #tabs,html:root[data-mobile-bars=wide] body #dock{width:min(92%,460px)}
  html:root[data-mobile-nav=icons] body #tabs .navitem{flex:1 1 0}
  html:root[data-mobile-nav=icons] body #tabs .navitem span{display:none}
+}
+
+/* Keep the optical treatment on shared surfaces, off individual song buttons. */
+@media (max-width:760px) {
+  :root {
+    --lens-base:rgba(27,24,32,.76);
+    --lens-edge:rgba(255,255,255,.14);
+    --lens-glint:rgba(255,255,255,.10);
+    --lens-touch:rgba(255,255,255,.12);
+    --bar-dim:#d5d0d8;
+  }
+  :root[data-theme=light] {
+    --lens-base:rgba(252,250,255,.81);
+    --lens-edge:rgba(54,39,66,.10);
+    --lens-glint:rgba(255,255,255,.43);
+    --lens-touch:rgba(53,35,76,.10);
+    --bar-dim:#514957;
+  }
+  html:root body #tabs, html:root body #dock, #main #top.isHome .fastLinks {
+    background:linear-gradient(160deg,var(--lens-glint),transparent 42%,transparent 76%,var(--lens-glint)),var(--bar-bg) !important;
+    border:1px solid var(--lens-edge);
+    box-shadow:inset 0 1px 1px var(--lens-glint),0 5px 18px #0002;
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+    html:root body #tabs, html:root body #dock, #main #top.isHome .fastLinks {
+      background-color:var(--lens-base) !important;
+      -webkit-backdrop-filter:blur(20px) saturate(155%);
+      backdrop-filter:blur(20px) saturate(155%);
+    }
+    :root.mobileHome #main #top.isHome {
+      background:color-mix(in srgb,var(--bg) 78%,transparent);
+      -webkit-backdrop-filter:blur(16px);
+      backdrop-filter:blur(16px);
+    }
+  }
+  #main #top.isHome .fastLinks {border-radius:999px;padding:1px 3px;align-items:center}
+  #main #top.isHome #mobset {border:0;background:var(--lens-touch);width:38px;height:38px;margin-left:3px}
+  #main #top.isHome .fastLinks .icon {height:38px;background:transparent}
+  #view .artistMixes :is(img,.noArt) {border-radius:15%}
+  #view .mixRow .cover {border-radius:12px}
+  #view :is(.mixRow,.row) {border-radius:18px}
+  #view .mixRow>button:first-child {border-radius:14px;background:transparent;border:0}
+  #view .mixRow:active, #view .row:active, #main #top.isHome .fastLinks .icon:active {
+    background:var(--lens-touch);
+  }
+  #tabs[data-lens]::before {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    left:0;
+    top:3px;
+    bottom:3px;
+    width:var(--lens-width);
+    transform:translateX(var(--lens-x));
+    border-radius:999px;
+    background:linear-gradient(155deg,var(--lens-glint),transparent 70%),var(--lens-touch);
+    box-shadow:inset 0 1px 1px var(--lens-edge),0 2px 5px #0001;
+  }
+  html:root body #tabs[data-lens] .navitem {position:relative;background:transparent}
+  @media (prefers-reduced-motion:no-preference) {
+    #tabs[data-lens]::before {transition:transform 390ms cubic-bezier(.22,1.12,.3,1)}
+    #view :is(.mixRow,.row), #top.isHome button, #dock .transport button, #tabs .navitem {
+      transition:scale 220ms ease-out,background-color 170ms ease;
+    }
+    #view :is(.mixRow,.row):active {scale:.982}
+    #top.isHome button:active, #dock .transport button:active, #tabs .navitem:active {scale:.92}
+  }
+  @media (prefers-reduced-transparency:reduce) {
+    html:root body #tabs, html:root body #dock, #main #top.isHome .fastLinks, :root.mobileHome #main #top.isHome {
+      background:var(--bg) !important;
+      -webkit-backdrop-filter:none;
+      backdrop-filter:none;
+    }
+  }
 }

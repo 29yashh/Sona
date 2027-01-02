@@ -48,6 +48,25 @@
   '<div class="artistMixes">'+groups.map(({artist,t},i)=>'<button data-mix="'+i+'">'+artFor(t)+'<b>'+esc(artist)+'</b><small>'+esc((t.primaryArtist||t.artist||'').split(',')[0])+'</small></button>').join('')+'</div>'+ 
   '<div class="sectionhead"><h2>'+esc(personal.title)+'</h2><button data-mix="all" aria-label="Play personalised mix">'+icon('play',16)+'</button></div>'+themed.slice(0,5).map((t,i)=>'<div class="mixRow"><button '+attr('song',t.id)+'>'+art(t)+textBlock(t,t.primaryArtist||t.artist)+'</button>'+btn('more','more','More options for '+t.name,t.id)+'</div>').join('')):'')+'</div>'
  }
+ // The buttons are rebuilt on each render. Keep the lens on their stable parent.
+ function alignLens(){
+  const current=tabs.querySelector('.navitem.active');
+  if(!mobile.matches||!current||!current.offsetWidth){
+   tabs.removeAttribute('data-lens');
+   return;
+  }
+  tabs.style.setProperty('--lens-x',current.offsetLeft+'px');
+  tabs.style.setProperty('--lens-width',current.offsetWidth+'px');
+  tabs.setAttribute('data-lens','');
+ }
+ const lensObserver=typeof ResizeObserver==='function'?new ResizeObserver(alignLens):null;
+ if(!lensObserver)window.addEventListener('resize',alignLens);
+ function watchLens(){
+  lensObserver?.disconnect();
+  const current=tabs.querySelector('.navitem.active');
+  if(current)lensObserver?.observe(current);
+  alignLens();
+ }
  function mount(){
   clearInterval(timer);root.classList.toggle('mobileHome',page==='home');
   if(!mobile.matches)return;
@@ -59,6 +78,7 @@
    const glyph={shared:'radio',library:'shelf',playlists:'more'}[b.dataset.val];
    if(glyph)b.querySelector('svg').outerHTML=icon(glyph,20)
   }
+  watchLens();
   const rail=$('.coverStrip');if(!rail)return;
   rail.querySelectorAll('img').forEach(img=>{img.onerror=()=>{img.hidden=true}});
   const cards=[...rail.children],control=$('.rotateControl');
